@@ -71,6 +71,17 @@ create table if not exists public.tf_rounds (
 
 create index if not exists tf_rounds_match_idx on public.tf_rounds (match_id);
 
+
+-- Permissões de tabela para PostgREST (anon / authenticated)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table
+  public.tf_players,
+  public.tf_themes,
+  public.tf_matches,
+  public.tf_match_players,
+  public.tf_rounds
+to anon, authenticated;
+
 -- Row Level Security (acesso rápido sem login obrigatório para uso como Mestre de Cerimônias na festa)
 alter table public.tf_players enable row level security;
 alter table public.tf_themes enable row level security;

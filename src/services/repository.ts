@@ -94,7 +94,8 @@ export async function fetchThemes(): Promise<{ themes: ThemeItem[]; mode: Storag
     const { data, error } = await client
       .from('tf_themes')
       .select('id, title, category, is_custom, is_active, created_at')
-      .order('title', { ascending: true });
+      .order('title', { ascending: true })
+      .limit(2000);
 
     if (!error && data) {
       if (data.length === 0) {
