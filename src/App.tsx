@@ -3,10 +3,10 @@ import { soundEngine } from './audio/soundEngine';
 import { NotebookStage } from './components/doodle/NotebookStage';
 import { SupabaseModal } from './components/modals/SupabaseModal';
 import { FULL_LETTERS, STANDARD_LETTERS } from './data/seedThemes';
-import { HallOfFameScreen } from './screens/HallOfFameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { PodiumScreen } from './screens/PodiumScreen';
 import { RoundStageScreen } from './screens/RoundStageScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { ThemesAdminScreen } from './screens/ThemesAdminScreen';
 import {
@@ -14,7 +14,6 @@ import {
   createMatchSession,
   createTheme,
   deleteTheme,
-  fetchFinishedMatches,
   fetchSavedPlayers,
   fetchThemes,
   finishMatchEarly,
@@ -44,9 +43,6 @@ export function App() {
   const [activeMatch, setActiveMatch] = useState<MatchSession | null>(null);
   const [podiumMatch, setPodiumMatch] = useState<MatchSession | null>(null);
   const [rematchPlayers, setRematchPlayers] = useState<PlayerProfile[] | undefined>(undefined);
-
-  const [finishedMatches, setFinishedMatches] = useState<MatchSession[]>([]);
-  const [loadingHall, setLoadingHall] = useState<boolean>(false);
 
   const hydrateData = useCallback(async () => {
     const conn = await checkBackendConnection();
@@ -85,24 +81,12 @@ export function App() {
     setIsMuted(soundEngine.toggleMute());
   };
 
-  const handleOpenHall = async () => {
-    setRoute('hall');
-    setLoadingHall(true);
-    try {
-      const list = await fetchFinishedMatches(20);
-      setFinishedMatches(list);
-    } finally {
-      setLoadingHall(false);
-    }
-  };
-
   const handleStartMatch = async (config: MatchSetupConfig) => {
     const letters = config.useHardLetters ? FULL_LETTERS : STANDARD_LETTERS;
     const match = await createMatchSession(config, letters);
     setActiveMatch(match);
     setRematchPlayers(undefined);
     setRoute('stage');
-    // Refresh saved players catalog in background
     fetchSavedPlayers().then(setSavedPlayers);
   };
 
@@ -175,24 +159,32 @@ export function App() {
       <NotebookStage
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
-        backendMode={backendMode}
-        onOpenSupabaseModal={() => setSupabaseModalOpen(true)}
         onGoHome={() => setRoute('home')}
-        showHomeButton={route !== 'home'}
+        showTopBar={route !== 'home'}
       >
         {route === 'home' && (
           <HomeScreen
-            activeMatch={activeMatch}
-            totalThemesCount={themes.filter((t) => t.isActive).length}
             onStartNewMatch={() => {
               setRematchPlayers(undefined);
               setRoute('setup');
             }}
+            onOpenSettings={() => setRoute('settings')}
+          />
+        )}
+
+        {route === 'settings' && (
+          <SettingsScreen
+            totalThemesCount={themes.filter((t) => t.isActive).length}
+            backendMode={backendMode}
+            isMuted={isMuted}
+            activeMatch={activeMatch}
+            onOpenThemes={() => setRoute('themes')}
+            onOpenSupabaseModal={() => setSupabaseModalOpen(true)}
+            onToggleMute={handleToggleMute}
             onResumeMatch={() => {
               if (activeMatch) setRoute('stage');
             }}
-            onOpenThemes={() => setRoute('themes')}
-            onOpenHall={handleOpenHall}
+            onBack={() => setRoute('home')}
           />
         )}
 
@@ -221,7 +213,6 @@ export function App() {
           <PodiumScreen
             match={podiumMatch}
             onRematch={handleRematch}
-            onOpenHall={handleOpenHall}
             onGoHome={() => setRoute('home')}
           />
         )}
@@ -232,15 +223,7 @@ export function App() {
             onCreateTheme={handleCreateTheme}
             onUpdateTheme={handleUpdateTheme}
             onDeleteTheme={handleDeleteTheme}
-            onBack={() => setRoute('home')}
-          />
-        )}
-
-        {route === 'hall' && (
-          <HallOfFameScreen
-            matches={finishedMatches}
-            loading={loadingHall}
-            onBack={() => setRoute('home')}
+            onBack={() => setRoute('settings')}
           />
         )}
       </NotebookStage>

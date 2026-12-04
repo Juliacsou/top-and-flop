@@ -1,21 +1,7 @@
 import React, { useState } from 'react';
-import {
-  UserPlus,
-  Shuffle,
-  Palette,
-  X,
-  Play,
-  Users,
-  Clock,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+import { UserPlus, X, Play, Users, Clock, Layers } from 'lucide-react';
 import { DoodleAvatar } from '../components/doodle/DoodleAvatar';
-import {
-  PLAYER_COLORS,
-  POP_AVATARS,
-  pickUniqueAvatarAndColor,
-} from '../data/avatars';
+import { pickUniqueAvatarAndColor } from '../data/avatars';
 import { THEME_CATEGORIES } from '../data/seedThemes';
 import type { MatchSetupConfig, PlayerProfile, ThemeItem } from '../types/game';
 
@@ -51,7 +37,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     if (!clean) return;
 
     if (players.some((p) => p.name.trim().toLowerCase() === clean.toLowerCase())) {
-      setErrorMsg(`Já existe um jogador chamado "${clean}" nessa partida.`);
+      setErrorMsg(`"${clean}" já está na mesa.`);
       return;
     }
 
@@ -77,42 +63,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       return;
     }
 
-    // Preserve saved avatar/color unless already taken in this match
-    const colorTaken = players.some((p) => p.colorHex === saved.colorHex);
-    const avatarTaken = players.some((p) => p.avatarId === saved.avatarId);
-    const fallback = pickUniqueAvatarAndColor(players);
-
+    const assigned = pickUniqueAvatarAndColor(players);
     setPlayers((prev) => [
       ...prev,
       {
         ...saved,
-        avatarId: avatarTaken ? fallback.avatarId : saved.avatarId,
-        colorHex: colorTaken ? fallback.colorHex : saved.colorHex,
+        avatarId: assigned.avatarId,
+        colorHex: assigned.colorHex,
       },
     ]);
     setErrorMsg(null);
-  };
-
-  const cycleAvatar = (idx: number) => {
-    setPlayers((prev) =>
-      prev.map((p, i) => {
-        if (i !== idx) return p;
-        const currentIdx = POP_AVATARS.findIndex((a) => a.id === p.avatarId);
-        const next = POP_AVATARS[(currentIdx + 1) % POP_AVATARS.length];
-        return { ...p, avatarId: next.id };
-      })
-    );
-  };
-
-  const cycleColor = (idx: number) => {
-    setPlayers((prev) =>
-      prev.map((p, i) => {
-        if (i !== idx) return p;
-        const currentIdx = PLAYER_COLORS.findIndex((c) => c === p.colorHex);
-        const next = PLAYER_COLORS[(currentIdx + 1) % PLAYER_COLORS.length];
-        return { ...p, colorHex: next };
-      })
-    );
   };
 
   const removePlayer = (idx: number) => {
@@ -122,7 +82,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const toggleCategory = (cat: string) => {
     setSelectedCategories((prev) => {
       if (prev.includes(cat)) {
-        if (prev.length === 1) return prev; // manter pelo menos 1 categoria
+        if (prev.length === 1) return prev;
         return prev.filter((c) => c !== cat);
       }
       return [...prev, cat];
@@ -139,11 +99,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   const handleStart = async () => {
     if (players.length < 2) {
-      setErrorMsg('Adicione pelo menos 2 jogadores para iniciar a partida.');
+      setErrorMsg('Adicione pelo menos 2 jogadores.');
       return;
     }
     if (availableThemesCount === 0) {
-      setErrorMsg('Nenhum tema ativo nas categorias selecionadas!');
+      setErrorMsg('Selecione pelo menos 1 categoria com temas ativos.');
       return;
     }
 
@@ -163,7 +123,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div
         style={{
           display: 'flex',
@@ -173,17 +133,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           gap: 12,
         }}
       >
-        <div>
-          <span className="highlight-marker" style={{ fontWeight: 800, fontSize: '0.82rem' }}>
-            ADMINISTRAÇÃO DA PARTIDA
-          </span>
-          <h1 className="title-impact" style={{ margin: '8px 0 4px', fontSize: '2rem', color: '#0131CD' }}>
-            Montar Mesa
-          </h1>
-          <p style={{ margin: 0, color: 'var(--ink-muted)', fontWeight: 600 }}>
-            Só digite os nomes — o jogo sorteia ícones pop e cores exclusivas na hora!
-          </p>
-        </div>
+        <h1 className="title-impact" style={{ margin: 0, fontSize: '2rem', color: '#0131CD' }}>
+          Configurar Partida
+        </h1>
 
         <button
           type="button"
@@ -194,49 +146,38 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         </button>
       </div>
 
-      {/* SEÇÃO 1: JOGADORES */}
+      {/* JOGADORES */}
       <section className="sticker-card" style={{ padding: 20, background: '#FCFDF7' }}>
-        <div
+        <h2
           style={{
+            margin: '0 0 14px',
+            fontSize: '1.18rem',
+            fontWeight: 800,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 14,
-            flexWrap: 'wrap',
             gap: 8,
           }}
         >
-          <h2
-            style={{
-              margin: 0,
-              fontSize: '1.2rem',
-              fontWeight: 800,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <Users size={20} color="#0131CD" />
-            Jogadores ({players.length})
-          </h2>
-          <span className="hand-note" style={{ color: '#0131CD', fontSize: '1rem' }}>
-            Clique no ícone ou cor para trocar!
-          </span>
-        </div>
+          <Users size={20} color="#0131CD" />
+          Jogadores ({players.length})
+        </h2>
 
         <form
           onSubmit={handleAddPlayer}
-          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}
+          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}
         >
           <input
             type="text"
             id="input-player-name"
             className="doodle-input"
             style={{ flex: '1 1 220px' }}
-            placeholder="Nome do jogador (ex: Lucas)"
+            placeholder="Nome do jogador"
             maxLength={24}
             value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
+            onChange={(e) => {
+              setNameInput(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
           />
           <button
             type="submit"
@@ -248,27 +189,28 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </button>
         </form>
 
-        {/* Lista de jogadores na partida */}
-        {players.length === 0 ? (
+        {errorMsg && (
           <div
             style={{
-              padding: '22px 16px',
-              border: '2.5px dashed #0131CD',
-              borderRadius: 14,
-              textAlign: 'center',
-              color: 'var(--ink-muted)',
-              fontWeight: 600,
-              background: '#FFFFFF',
+              marginBottom: 12,
+              padding: '9px 12px',
+              borderRadius: 10,
+              background: '#FFE5EA',
+              border: '2px solid #FF3358',
+              fontWeight: 700,
+              fontSize: '0.9rem',
             }}
           >
-            Nenhum jogador na mesa ainda. Digite os nomes acima para começar a zoeira!
+            {errorMsg}
           </div>
-        ) : (
+        )}
+
+        {players.length > 0 && (
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(205px, 1fr))',
-              gap: 14,
+              gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))',
+              gap: 12,
             }}
           >
             {players.map((p, idx) => (
@@ -276,110 +218,65 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 key={`${p.name}-${idx}`}
                 className="sticker-card-ink anim-pop"
                 style={{
-                  padding: '12px 12px 10px',
+                  padding: '10px 12px',
                   display: 'flex',
-                  flexDirection: 'column',
+                  alignItems: 'center',
                   gap: 10,
                   background: '#FFFFFF',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={() => cycleAvatar(idx)}
-                    title="Trocar ícone"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <DoodleAvatar avatarId={p.avatarId} colorHex={p.colorHex} size={48} />
-                  </button>
+                <DoodleAvatar avatarId={p.avatarId} colorHex={p.colorHex} size={46} />
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontWeight: 800,
-                        fontSize: '1.02rem',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {p.name}
-                    </div>
-                    <div
-                      className="hand-note"
-                      style={{
-                        fontSize: '0.88rem',
-                        color: 'var(--ink-muted)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      Jogador #{idx + 1}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removePlayer(idx)}
-                    title="Remover jogador"
-                    style={{
-                      background: '#FFE5EA',
-                      border: '2px solid #0C1538',
-                      borderRadius: 8,
-                      width: 28,
-                      height: 28,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    fontWeight: 800,
+                    fontSize: '1.05rem',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {p.name}
                 </div>
 
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button
-                    type="button"
-                    className="doodle-btn doodle-btn-white doodle-btn-sm"
-                    style={{ flex: 1, padding: '5px 8px', fontSize: '0.78rem' }}
-                    onClick={() => cycleAvatar(idx)}
-                  >
-                    <Shuffle size={13} />
-                    Ícone
-                  </button>
-                  <button
-                    type="button"
-                    className="doodle-btn doodle-btn-white doodle-btn-sm"
-                    style={{ flex: 1, padding: '5px 8px', fontSize: '0.78rem' }}
-                    onClick={() => cycleColor(idx)}
-                  >
-                    <Palette size={13} />
-                    Cor
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => removePlayer(idx)}
+                  aria-label={`Remover ${p.name}`}
+                  style={{
+                    background: '#FFE5EA',
+                    border: '2px solid #0C1538',
+                    borderRadius: 8,
+                    width: 28,
+                    height: 28,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={14} />
+                </button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Galera salva de partidas anteriores */}
         {availableQuickSaved.length > 0 && (
-          <div style={{ marginTop: 18 }}>
+          <div style={{ marginTop: 16 }}>
             <div
               style={{
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
                 fontWeight: 800,
                 color: '#0131CD',
                 marginBottom: 8,
                 textTransform: 'uppercase',
               }}
             >
-              Galera Salva (clique para incluir rápido):
+              Salvos:
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {availableQuickSaved.slice(0, 14).map((sp) => (
@@ -387,13 +284,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   key={sp.id}
                   type="button"
                   className="doodle-btn doodle-btn-white doodle-btn-sm"
-                  style={{ borderRadius: 999, padding: '5px 12px 5px 6px' }}
+                  style={{ borderRadius: 999, padding: '5px 12px 5px 8px' }}
                   onClick={() => handleQuickAddSaved(sp)}
                 >
                   <span
                     style={{
-                      width: 14,
-                      height: 14,
+                      width: 12,
+                      height: 12,
                       borderRadius: 99,
                       background: sp.colorHex,
                       border: '2px solid #0C1538',
@@ -408,7 +305,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         )}
       </section>
 
-      {/* SEÇÃO 2: CONFIGURAÇÕES DA PARTIDA */}
+      {/* CONFIGURAÇÕES DA PARTIDA */}
       <div className="grid-2-cols">
         <section className="sticker-card" style={{ padding: 20, background: '#FFFFFF' }}>
           <h2
@@ -427,7 +324,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
           <div style={{ marginBottom: 16 }}>
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Quantidade de Rodadas: <span style={{ color: '#0131CD' }}>{totalRounds}</span>
+              Rodadas: <span style={{ color: '#0131CD' }}>{totalRounds}</span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {[5, 8, 10, 15].map((n) => (
@@ -457,7 +354,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
           <div style={{ marginBottom: 16 }}>
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Tempo por Rodada: <span style={{ color: '#0131CD' }}>{timerSeconds}s</span>
+              Tempo: <span style={{ color: '#0131CD' }}>{timerSeconds}s</span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {[10, 15, 20, 30].map((s) => (
@@ -487,7 +384,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
           <div>
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Letras Permitidas:
+              Letras:
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
@@ -497,7 +394,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 }`}
                 onClick={() => setUseHardLetters(false)}
               >
-                Padrão (sem K, W, X, Y, Z)
+                Padrão
               </button>
               <button
                 type="button"
@@ -506,7 +403,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 }`}
                 onClick={() => setUseHardLetters(true)}
               >
-                Alfabeto Completo (A-Z)
+                A-Z Completo
               </button>
             </div>
           </div>
@@ -524,12 +421,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             }}
           >
             <Layers size={19} color="#0131CD" />
-            Pacotes de Temas
+            Temas ({availableThemesCount})
           </h2>
-
-          <p style={{ margin: '0 0 12px', fontSize: '0.9rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-            Escolha quais categorias entram no sorteio ({availableThemesCount} temas ativos selecionados):
-          </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
             {THEME_CATEGORIES.map((cat) => {
@@ -549,58 +442,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               );
             })}
           </div>
-
-          <div
-            className="hand-note"
-            style={{
-              marginTop: 16,
-              padding: '10px 12px',
-              borderRadius: 12,
-              background: '#E7EEFC',
-              border: '2px solid #0131CD',
-              fontSize: '0.98rem',
-              color: '#0131CD',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <Sparkles size={16} />
-            Regra: +1 pt pro Melhor, -1 pt pro Pior, 0 pts pro resto!
-          </div>
         </section>
       </div>
-
-      {errorMsg && (
-        <div
-          style={{
-            padding: '12px 16px',
-            borderRadius: 12,
-            background: '#FFE5EA',
-            border: '2.5px solid #FF3358',
-            fontWeight: 700,
-            color: '#0C1538',
-          }}
-        >
-          {errorMsg}
-        </div>
-      )}
-
-      {players.length === 2 && (
-        <div
-          style={{
-            padding: '10px 14px',
-            borderRadius: 12,
-            background: '#FFF8D6',
-            border: '2px solid #0C1538',
-            fontWeight: 600,
-            fontSize: '0.9rem',
-          }}
-        >
-          Dica de Game Design: com 2 jogadores dá para jogar, mas com <strong>3 ou mais</strong> fica
-          muito mais divertido porque sobra gente no meio sem ganhar nem perder!
-        </div>
-      )}
 
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
         <button
@@ -612,7 +455,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           onClick={handleStart}
         >
           <Play size={22} fill="currentColor" />
-          {submitting ? 'Preparando Mesa...' : 'Começar Partida!'}
+          {submitting ? 'Iniciando...' : 'Começar Partida'}
         </button>
       </div>
     </div>

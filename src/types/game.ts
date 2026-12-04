@@ -4,7 +4,7 @@ export type ScreenRoute =
   | 'stage'
   | 'podium'
   | 'themes'
-  | 'hall';
+  | 'settings';
 
 export type RoundPhase = 'draw' | 'timer' | 'judgment';
 

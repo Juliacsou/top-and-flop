@@ -1,87 +1,56 @@
 import React from 'react';
-import { Volume2, VolumeX, Database, Home } from 'lucide-react';
-import type { StorageBackendMode } from '../../services/repository';
+import { Volume2, VolumeX, Home } from 'lucide-react';
 
 interface NotebookStageProps {
   children: React.ReactNode;
   isMuted: boolean;
   onToggleMute: () => void;
-  backendMode: StorageBackendMode;
-  onOpenSupabaseModal: () => void;
   onGoHome?: () => void;
-  showHomeButton?: boolean;
-  rightSlot?: React.ReactNode;
+  showTopBar?: boolean;
 }
 
 export const NotebookStage: React.FC<NotebookStageProps> = ({
   children,
   isMuted,
   onToggleMute,
-  backendMode,
-  onOpenSupabaseModal,
   onGoHome,
-  showHomeButton = true,
-  rightSlot,
+  showTopBar = true,
 }) => {
   return (
     <div className="stage-wrapper">
-      <div className="stage-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {showHomeButton && onGoHome && (
+      {showTopBar && (
+        <div className="stage-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {onGoHome && (
+              <button
+                type="button"
+                id="btn-topbar-home"
+                className="stage-pill-btn"
+                onClick={onGoHome}
+              >
+                <Home size={16} />
+                Início
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
-              id="btn-topbar-home"
+              id="btn-topbar-mute"
               className="stage-pill-btn"
-              onClick={onGoHome}
+              onClick={onToggleMute}
+              aria-label={isMuted ? 'Ativar sons' : 'Silenciar sons'}
             >
-              <Home size={16} />
-              Início
+              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              {isMuted ? 'Mudo' : 'Som ON'}
             </button>
-          )}
-          <button
-            type="button"
-            id="btn-topbar-supabase"
-            className="stage-pill-btn"
-            onClick={onOpenSupabaseModal}
-            title="Configurar conexão com Supabase"
-          >
-            <Database size={15} />
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: 99,
-                background: backendMode === 'supabase' ? '#B9FC01' : '#FFD400',
-                border: '1.5px solid #0C1538',
-                display: 'inline-block',
-              }}
-            />
-            {backendMode === 'supabase' ? 'Supabase Online' : 'Modo Local (Conectar DB)'}
-          </button>
+          </div>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {rightSlot}
-          <button
-            type="button"
-            id="btn-topbar-mute"
-            className="stage-pill-btn"
-            onClick={onToggleMute}
-            aria-label={isMuted ? 'Ativar sons' : 'Silenciar sons'}
-          >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            {isMuted ? 'Mudo' : 'Som ON'}
-          </button>
-        </div>
-      </div>
+      )}
 
       <main className="notebook-sheet">
-        {/* Tachinhas azuis + fio verde cana no topo, inspirado no print 3 */}
-        <svg
-          className="notebook-pins"
-          viewBox="0 0 220 28"
-          aria-hidden="true"
-        >
+        <svg className="notebook-pins" viewBox="0 0 220 28" aria-hidden="true">
           <path
             d="M28 14 Q110 22 192 12"
             stroke="#B9FC01"
@@ -95,14 +64,12 @@ export const NotebookStage: React.FC<NotebookStageProps> = ({
           <circle cx="190" cy="10" r="2" fill="#FFFFFF" />
         </svg>
 
-        {/* Furinhos de caderno espiral */}
         <div className="notebook-holes" aria-hidden="true">
           {Array.from({ length: 18 }).map((_, i) => (
             <span key={i} className="notebook-hole" />
           ))}
         </div>
 
-        {/* Rabiscos sutis de caneta azul nas quinas */}
         <svg
           style={{
             position: 'absolute',
@@ -111,7 +78,7 @@ export const NotebookStage: React.FC<NotebookStageProps> = ({
             width: 56,
             height: 56,
             pointerEvents: 'none',
-            opacity: 0.22,
+            opacity: 0.2,
           }}
           viewBox="0 0 60 60"
           aria-hidden="true"

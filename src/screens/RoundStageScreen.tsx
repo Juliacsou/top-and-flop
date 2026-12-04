@@ -360,12 +360,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           }}
         >
           <div style={{ maxWidth: 620 }}>
-            <div
-              className="hand-note"
-              style={{ fontSize: '1.1rem', color: '#0131CD', marginBottom: 4 }}
-            >
-              Tema da Rodada:
-            </div>
             <h1
               className="title-impact"
               style={{
@@ -378,7 +372,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
                 lineHeight: 1.08,
               }}
             >
-              {drawnTheme?.title ?? 'Sorteando...'}
+              {drawnTheme?.title ?? '...'}
             </h1>
           </div>
 
@@ -391,7 +385,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             }}
           >
             <span className="hand-note" style={{ fontSize: '0.98rem', color: '#0131CD' }}>
-              COM A LETRA
+              LETRA
             </span>
             <div
               className={!isSpinning ? 'anim-pop' : ''}
@@ -429,21 +423,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             padding: '12px 0 4px',
           }}
         >
-          <p
-            style={{
-              margin: 0,
-              textAlign: 'center',
-              fontSize: '1.06rem',
-              fontWeight: 700,
-              color: 'var(--ink-muted)',
-              maxWidth: 540,
-            }}
-          >
-            {isSpinning
-              ? 'Girando a roleta de combinações...'
-              : 'Todo mundo leu o tema e a letra? Clique em VALENDO para soltar o cronômetro!'}
-          </p>
-
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"
@@ -521,7 +500,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
                   {secondsLeft}s
                 </div>
 
-                {/* Barra de progresso visual */}
                 <div
                   style={{
                     marginTop: 12,
@@ -544,13 +522,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
                 </div>
               </>
             )}
-          </div>
-
-          <div
-            className="highlight-marker"
-            style={{ fontSize: '0.96rem', fontWeight: 800, textAlign: 'center' }}
-          >
-            FALEM EM VOZ ALTA SEM ORDEM FIXA — NÃO VALE REPETIR!
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -599,15 +570,10 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           <div style={{ textAlign: 'center' }}>
             <h2
               className="title-impact"
-              style={{ margin: '0 0 6px', fontSize: '1.5rem', color: '#0131CD' }}
+              style={{ margin: 0, fontSize: '1.5rem', color: '#0131CD' }}
             >
-              Hora do Julgamento!
+              Julgamento
             </h2>
-            <p style={{ margin: 0, color: 'var(--ink-muted)', fontWeight: 600 }}>
-              Discutam na mesa e marquem quem mandou a{' '}
-              <strong style={{ color: '#0131CD' }}>MELHOR (+1)</strong> e quem foi a{' '}
-              <strong style={{ color: '#FF3358' }}>PIOR (-1)</strong> resposta:
-            </p>
           </div>
 
           <div

@@ -175,7 +175,7 @@ export const DoodleAvatar: React.FC<DoodleAvatarProps> = ({
 
   return (
     <div
-      className={`sticker-fold ${className}`}
+      className={className}
       style={{
         width: size,
         height: size,

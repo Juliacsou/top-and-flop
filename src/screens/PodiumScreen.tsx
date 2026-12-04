@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Crown, Skull, RotateCcw, Trophy, Home, ChevronDown, ChevronUp } from 'lucide-react';
+import { Crown, Skull, RotateCcw, Home, ChevronDown, ChevronUp } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import { DoodleAvatar } from '../components/doodle/DoodleAvatar';
 import { pickMatchFlop, rankMatchWinners } from '../engine/gameLogic';
@@ -9,7 +9,6 @@ import type { MatchPlayer, MatchSession } from '../types/game';
 interface PodiumScreenProps {
   match: MatchSession;
   onRematch: (players: MatchPlayer[]) => void;
-  onOpenHall: () => void;
   onGoHome: () => void;
 }
 
@@ -18,7 +17,6 @@ const RANK_PILL_COLORS = ['#FFD400', '#00D2FF', '#FF6B35'];
 export const PodiumScreen: React.FC<PodiumScreenProps> = ({
   match,
   onRematch,
-  onOpenHall,
   onGoHome,
 }) => {
   const ranked = useMemo(() => rankMatchWinners(match.players), [match.players]);
@@ -26,7 +24,6 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
   const [revealStep, setRevealStep] = useState<number>(1);
   const [showRoundsLog, setShowRoundsLog] = useState<boolean>(false);
 
-  // Animação progressiva em 2 atos: 3º -> 2º -> 1º (confete!) -> Holofote do FLOP
   useEffect(() => {
     const t1 = window.setTimeout(() => setRevealStep(2), 450);
     const t2 = window.setTimeout(() => {
@@ -51,7 +48,6 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
   }, [match.id]);
 
   const topThree = ranked.slice(0, 3);
-  // Display order on podium: 2nd, 1st, 3rd on desktop
   const podiumOrder =
     topThree.length === 3
       ? [
@@ -76,28 +72,18 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div style={{ textAlign: 'center' }}>
         <span className="highlight-marker" style={{ fontWeight: 800, fontSize: '0.88rem' }}>
-          FIM DE JOGO • {match.rounds.length}{' '}
-          {match.rounds.length === 1 ? 'RODADA' : 'RODADAS'}
+          {match.rounds.length} {match.rounds.length === 1 ? 'RODADA' : 'RODADAS'}
         </span>
         <h1
           className="title-skew"
-          style={{ margin: '10px 0 4px', fontSize: 'clamp(2rem, 5vw, 3rem)' }}
+          style={{ margin: '10px 0 0', fontSize: 'clamp(2rem, 5vw, 3rem)' }}
         >
-          PÓDIO OFICIAL
+          PÓDIO FINAL
         </h1>
-        <p style={{ margin: 0, color: 'var(--ink-muted)', fontWeight: 600 }}>
-          Os campeões da criatividade e quem merece o Troféu Abacaxi!
-        </p>
       </div>
 
-      {/* ==================== ATO 1: PÓDIO DO MELHOR (ESTILO PRINT 4) ==================== */}
-      <section
-        className="sticker-card"
-        style={{
-          padding: '24px 18px 20px',
-          background: '#FCFDF7',
-        }}
-      >
+      {/* ATO 1: PÓDIO DOS MELHORES */}
+      <section className="sticker-card" style={{ padding: '24px 18px 20px', background: '#FCFDF7' }}>
         <div
           style={{
             display: 'flex',
@@ -109,7 +95,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
         >
           <Crown size={24} color="#0131CD" fill="#FFD400" />
           <h2 className="title-impact" style={{ margin: 0, fontSize: '1.35rem', color: '#0131CD' }}>
-            Ato 1 — Pódio dos Melhores
+            Melhores da Partida
           </h2>
         </div>
 
@@ -138,7 +124,6 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                   alignItems: 'center',
                 }}
               >
-                {/* Pílula numerada igual ao print 4 do Aculturados */}
                 <div
                   style={{
                     background: pillColor,
@@ -156,9 +141,8 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                   {rank}º
                 </div>
 
-                {/* Card sticker com canto dobrado */}
                 <div
-                  className="sticker-card-ink sticker-fold"
+                  className="sticker-card-ink"
                   style={{
                     width: '100%',
                     padding: '20px 12px 14px',
@@ -197,7 +181,6 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                   </div>
                 </div>
 
-                {/* Degrau do pódio */}
                 <div
                   style={{
                     width: '90%',
@@ -214,7 +197,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                     fontSize: '1.05rem',
                   }}
                 >
-                  {rank === 1 ? 'CAMPEÃO!' : `${rank}º LUGAR`}
+                  {rank === 1 ? 'CAMPEÃO' : `${rank}º LUGAR`}
                 </div>
               </div>
             );
@@ -222,7 +205,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
         </div>
       </section>
 
-      {/* ==================== ATO 2: HOLOFOTE DO PIOR (FLOP) ==================== */}
+      {/* ATO 2: PIOR DA NOITE */}
       {revealStep >= 4 && flops.length > 0 && (
         <section
           className="sticker-card-ink anim-podium"
@@ -245,7 +228,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
           >
             <Skull size={26} color="#FF3358" />
             <h2 className="title-impact" style={{ margin: 0, fontSize: '1.4rem', color: '#FF3358' }}>
-              Ato 2 — Troféu Abacaxi (O Pior da Noite)
+              Pior da Noite
             </h2>
           </div>
 
@@ -260,7 +243,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
             {flops.map((flop) => (
               <div
                 key={flop.playerId}
-                className="sticker-card-ink sticker-fold"
+                className="sticker-card-ink"
                 style={{
                   padding: '16px 22px',
                   background: '#FFFFFF',
@@ -283,7 +266,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                       marginBottom: 4,
                     }}
                   >
-                    REI DO FLOP
+                    FLOP
                   </div>
                   <div style={{ fontWeight: 900, fontSize: '1.28rem' }}>{flop.name}</div>
                   <div style={{ fontWeight: 700, color: '#FF3358', fontSize: '0.98rem' }}>
@@ -297,10 +280,10 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
         </section>
       )}
 
-      {/* Placar Geral Completo */}
+      {/* Placar Geral */}
       <section className="sticker-card" style={{ padding: 18, background: '#FFFFFF' }}>
         <h3 style={{ margin: '0 0 12px', fontSize: '1.08rem', fontWeight: 800, color: '#0131CD' }}>
-          Classificação Completa
+          Placar Geral
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {ranked.map((p, idx) => (
@@ -353,7 +336,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
               onClick={() => setShowRoundsLog((v) => !v)}
             >
               {showRoundsLog ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              {showRoundsLog ? 'Ocultar Histórico de Rodadas' : `Ver Rodadas (${match.rounds.length})`}
+              {showRoundsLog ? 'Ocultar Rodadas' : `Rodadas (${match.rounds.length})`}
             </button>
 
             {showRoundsLog && (
@@ -377,8 +360,7 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                       }}
                     >
                       <span>
-                        <strong>#{r.roundNumber}:</strong> {r.themeTitle} (Letra{' '}
-                        <strong>{r.letter}</strong>)
+                        <strong>#{r.roundNumber}:</strong> {r.themeTitle} ({r.letter})
                       </span>
                       <span>
                         TOP: <strong style={{ color: '#0131CD' }}>{best?.name ?? '-'}</strong> •
@@ -393,7 +375,6 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
         )}
       </section>
 
-      {/* Botões pós-jogo */}
       <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -402,23 +383,10 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
           onClick={() => onRematch(match.players)}
         >
           <RotateCcw size={20} />
-          Jogar Revanche
+          Revanche
         </button>
 
-        <button
-          type="button"
-          className="doodle-btn doodle-btn-blue"
-          onClick={onOpenHall}
-        >
-          <Trophy size={19} />
-          Hall da Fama
-        </button>
-
-        <button
-          type="button"
-          className="doodle-btn doodle-btn-white"
-          onClick={onGoHome}
-        >
+        <button type="button" className="doodle-btn doodle-btn-white" onClick={onGoHome}>
           <Home size={19} />
           Início
         </button>

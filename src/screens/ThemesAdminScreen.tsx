@@ -73,14 +73,9 @@ export const ThemesAdminScreen: React.FC<ThemesAdminScreenProps> = ({
           gap: 10,
         }}
       >
-        <div>
-          <span className="highlight-marker" style={{ fontWeight: 800, fontSize: '0.82rem' }}>
-            BANCO DE TEMAS
-          </span>
-          <h1 className="title-impact" style={{ margin: '8px 0 4px', fontSize: '1.9rem', color: '#0131CD' }}>
-            Gerenciar Temas ({themes.filter((t) => t.isActive).length} ativos)
-          </h1>
-        </div>
+        <h1 className="title-impact" style={{ margin: 0, fontSize: '1.9rem', color: '#0131CD' }}>
+          Temas ({themes.filter((t) => t.isActive).length})
+        </h1>
         <button type="button" className="doodle-btn doodle-btn-white doodle-btn-sm" onClick={onBack}>
           Voltar
         </button>
