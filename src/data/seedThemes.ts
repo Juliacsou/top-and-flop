@@ -1,0 +1,130 @@
+import type { ThemeCategory, ThemeItem } from '../types/game';
+
+export const THEME_CATEGORIES: ThemeCategory[] = [
+  'Comidas & Bebidas',
+  'Cultura Pop',
+  'Dia a Dia',
+  'Caos & Zoeira',
+  'Lugares & Mundo',
+];
+
+export const STANDARD_LETTERS = [
+  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
+  'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V',
+];
+
+export const FULL_LETTERS = [
+  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
+  'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V',
+  'W', 'X', 'Y', 'Z',
+];
+
+const RAW_SEED_THEMES: Array<{ title: string; category: ThemeCategory }> = [
+  // Comidas & Bebidas
+  { title: 'Melhores comidas', category: 'Comidas & Bebidas' },
+  { title: 'Melhores sobremesas', category: 'Comidas & Bebidas' },
+  { title: 'Piores sabores de pizza', category: 'Comidas & Bebidas' },
+  { title: 'Melhores bebidas de rolê', category: 'Comidas & Bebidas' },
+  { title: 'Frutas que todo mundo gosta', category: 'Comidas & Bebidas' },
+  { title: 'Comidas de festa junina', category: 'Comidas & Bebidas' },
+  { title: 'Salgadinhos de festa', category: 'Comidas & Bebidas' },
+  { title: 'Melhores sabores de sorvete', category: 'Comidas & Bebidas' },
+  { title: 'Coisas que vão no churrasco', category: 'Comidas & Bebidas' },
+  { title: 'Ingredientes de hambúrguer perfeito', category: 'Comidas & Bebidas' },
+  { title: 'Comidas de ressaca', category: 'Comidas & Bebidas' },
+  { title: 'Doces de infância', category: 'Comidas & Bebidas' },
+  { title: 'Pratos típicos brasileiros', category: 'Comidas & Bebidas' },
+  { title: 'Coisas que não combinam no açaí', category: 'Comidas & Bebidas' },
+  { title: 'Melhores lanches da madrugada', category: 'Comidas & Bebidas' },
+  { title: 'Bebidas sem álcool', category: 'Comidas & Bebidas' },
+  { title: 'Coisas que têm gosto estranho', category: 'Comidas & Bebidas' },
+  { title: 'Melhores recheios de pastel', category: 'Comidas & Bebidas' },
+
+  // Cultura Pop
+  { title: 'Melhores filmes de todos os tempos', category: 'Cultura Pop' },
+  { title: 'Melhores séries para maratonar', category: 'Cultura Pop' },
+  { title: 'Desenhos animados nostálgicos', category: 'Cultura Pop' },
+  { title: 'Melhores personagens de videogame', category: 'Cultura Pop' },
+  { title: 'Super-heróis ou vilões icônicos', category: 'Cultura Pop' },
+  { title: 'Cantores ou bandas famosas', category: 'Cultura Pop' },
+  { title: 'Músicas que todo mundo sabe cantar', category: 'Cultura Pop' },
+  { title: 'Atores ou atrizes famosos', category: 'Cultura Pop' },
+  { title: 'Memes históricos da internet', category: 'Cultura Pop' },
+  { title: 'Canais do YouTube ou streamers', category: 'Cultura Pop' },
+  { title: 'Novelas marcantes', category: 'Cultura Pop' },
+  { title: 'Animes que todo mundo conhece', category: 'Cultura Pop' },
+  { title: 'Jogos de videogame viciantes', category: 'Cultura Pop' },
+  { title: 'Vilões que têm razão', category: 'Cultura Pop' },
+  { title: 'Programas de TV clássicos', category: 'Cultura Pop' },
+  { title: 'Filmes de terror famosos', category: 'Cultura Pop' },
+  { title: 'Jogos de tabuleiro ou cartas', category: 'Cultura Pop' },
+  { title: 'Clássicos do funk ou sertanejo', category: 'Cultura Pop' },
+
+  // Dia a Dia
+  { title: 'Objetos que você leva para a praia', category: 'Dia a Dia' },
+  { title: 'Coisas que você encontra na mochila', category: 'Dia a Dia' },
+  { title: 'Presentes ruins de amigo secreto', category: 'Dia a Dia' },
+  { title: 'Desculpas para chegar atrasado', category: 'Dia a Dia' },
+  { title: 'Profissões difíceis', category: 'Dia a Dia' },
+  { title: 'Marcas famosas', category: 'Dia a Dia' },
+  { title: 'Aplicativos que você usa todo dia', category: 'Dia a Dia' },
+  { title: 'Coisas que dão muita raiva no trânsito', category: 'Dia a Dia' },
+  { title: 'Coisas que existem no banheiro', category: 'Dia a Dia' },
+  { title: 'Esportes olímpicos ou populares', category: 'Dia a Dia' },
+  { title: 'Animais de estimação ou selvagens', category: 'Dia a Dia' },
+  { title: 'Coisas que quebram fácil', category: 'Dia a Dia' },
+  { title: 'Tarefas domésticas chatas', category: 'Dia a Dia' },
+  { title: 'Coisas que sempre somem em casa', category: 'Dia a Dia' },
+  { title: 'Roupas ou acessórios de estilo', category: 'Dia a Dia' },
+  { title: 'Gastos inúteis de fim de mês', category: 'Dia a Dia' },
+  { title: 'Coisas que você compra no mercado', category: 'Dia a Dia' },
+  { title: 'Motivos para não ir trabalhar', category: 'Dia a Dia' },
+
+  // Caos & Zoeira
+  { title: 'Coisas estranhas de falar num primeiro encontro', category: 'Caos & Zoeira' },
+  { title: 'Piores lugares para encontrar um ex', category: 'Caos & Zoeira' },
+  { title: 'Coisas que não se deve falar para a sogra', category: 'Caos & Zoeira' },
+  { title: 'Superpoderes inúteis', category: 'Caos & Zoeira' },
+  { title: 'Coisas para fazer se ficar milionário hoje', category: 'Caos & Zoeira' },
+  { title: 'Motivos idiotas para ser preso', category: 'Caos & Zoeira' },
+  { title: 'Nomes ruins para dar a um filho', category: 'Caos & Zoeira' },
+  { title: 'Coisas que só acontecem de madrugada', category: 'Caos & Zoeira' },
+  { title: 'Armas improvisadas num apocalipse zumbi', category: 'Caos & Zoeira' },
+  { title: 'Sinais de que o rolê deu errado', category: 'Caos & Zoeira' },
+  { title: 'Mentiras que todo mundo já contou', category: 'Caos & Zoeira' },
+  { title: 'Coisas vergonhosas que você já fez bêbado', category: 'Caos & Zoeira' },
+  { title: 'Piores tatuagens possíveis', category: 'Caos & Zoeira' },
+  { title: 'Coisas que parecem ilegais mas não são', category: 'Caos & Zoeira' },
+  { title: 'Gírias ou palavrões criativos', category: 'Caos & Zoeira' },
+  { title: 'Coisas que falam no grupo da família', category: 'Caos & Zoeira' },
+  { title: 'Hobbies de gente rica', category: 'Caos & Zoeira' },
+  { title: 'Coisas que dão muito medo sem motivo', category: 'Caos & Zoeira' },
+
+  // Lugares & Mundo
+  { title: 'Países para viajar nas férias', category: 'Lugares & Mundo' },
+  { title: 'Cidades brasileiras famosas', category: 'Lugares & Mundo' },
+  { title: 'Lugares péssimos para ir num domingo', category: 'Lugares & Mundo' },
+  { title: 'Pontos turísticos famosos', category: 'Lugares & Mundo' },
+  { title: 'Lugares barulhentos', category: 'Lugares & Mundo' },
+  { title: 'Lugares onde ninguém quer estar', category: 'Lugares & Mundo' },
+  { title: 'Bairros ou estados brasileiros', category: 'Lugares & Mundo' },
+  { title: 'Lugares românticos (ou nem tanto)', category: 'Lugares & Mundo' },
+  { title: 'Coisas que existem no espaço sideral', category: 'Lugares & Mundo' },
+  { title: 'Meios de transporte', category: 'Lugares & Mundo' },
+  { title: 'Lugares que têm cheiro forte', category: 'Lugares & Mundo' },
+  { title: 'Tipos de festa ou evento', category: 'Lugares & Mundo' },
+  { title: 'Coisas que tem no shopping', category: 'Lugares & Mundo' },
+  { title: 'Lugares clássicos de viagem escolar', category: 'Lugares & Mundo' },
+  { title: 'Personalidades históricas famosas', category: 'Lugares & Mundo' },
+  { title: 'Instrumentos musicais', category: 'Lugares & Mundo' },
+  { title: 'Cores ou tonalidades específicas', category: 'Lugares & Mundo' },
+  { title: 'Coisas que têm na escola ou faculdade', category: 'Lugares & Mundo' },
+];
+
+export const DEFAULT_SEED_THEMES: ThemeItem[] = RAW_SEED_THEMES.map((item, idx) => ({
+  id: `seed-theme-${idx + 1}`,
+  title: item.title,
+  category: item.category,
+  isCustom: false,
+  isActive: true,
+}));

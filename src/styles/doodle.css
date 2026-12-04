@@ -1,0 +1,389 @@
+:root {
+  --blue-stage: #0131cd;
+  --blue-deep: #002194;
+  --blue-soft: #e7eefc;
+  --lime: #b9fc01;
+  --lime-dark: #93cc00;
+  --paper: #ffffff;
+  --paper-warm: #fcfdf7;
+  --ink: #0c1538;
+  --ink-muted: #4b587c;
+  --flop-red: #ff3358;
+  --flop-soft: #ffe5ea;
+  --gold: #ffd400;
+
+  --font-display: 'Archivo Black', 'Outfit', sans-serif;
+  --font-ui: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-round: 'Fredoka', 'Outfit', sans-serif;
+  --font-hand: 'Patrick Hand', cursive;
+
+  --shadow-blue: 5px 5px 0px #0131cd;
+  --shadow-ink: 5px 5px 0px #0c1538;
+  --shadow-ink-sm: 3px 3px 0px #0c1538;
+  --shadow-lime: 5px 5px 0px #b9fc01;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background-color: var(--blue-stage);
+  /* Textura sutil inspirada nos prints do canal Aculturados */
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    radial-gradient(rgba(0, 12, 66, 0.28) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 50% 20%, #0d43eb 0%, #0131cd 55%, #002194 100%);
+  background-size: 18px 18px, 24px 24px, 100% 100%;
+  background-position: 0 0, 9px 9px, 0 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==================== PALCO FOLHA DE CADERNO ==================== */
+
+.stage-wrapper {
+  min-height: 100vh;
+  padding: 20px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.stage-topbar {
+  width: 100%;
+  max-width: 1060px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.notebook-sheet {
+  width: 100%;
+  max-width: 1060px;
+  background-color: var(--paper);
+  /* Quadriculado leve de caderno escolar */
+  background-image:
+    linear-gradient(to right, rgba(1, 49, 205, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(1, 49, 205, 0.065) 1px, transparent 1px);
+  background-size: 26px 26px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 14, 70, 0.38), 10px 10px 0px #001c7a;
+  position: relative;
+  padding: 46px 28px 42px;
+  z-index: 5;
+}
+
+.notebook-holes {
+  position: absolute;
+  top: 12px;
+  left: 24px;
+  right: 24px;
+  height: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  gap: 10px;
+}
+
+.notebook-hole {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--blue-stage);
+  border: 2px solid var(--ink);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+}
+
+.notebook-pins {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+/* ==================== TIPOGRAFIA DOODLE ==================== */
+
+.title-impact {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+.title-skew {
+  font-family: var(--font-display);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--lime);
+}
+
+.hand-note {
+  font-family: var(--font-hand);
+  letter-spacing: 0.02em;
+}
+
+.highlight-marker {
+  background: var(--lime);
+  color: var(--blue-stage);
+  padding: 2px 10px;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  display: inline-block;
+  transform: rotate(-1.2deg);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ==================== BOTÕES TÁTEIS ==================== */
+
+.doodle-btn {
+  font-family: var(--font-round);
+  font-weight: 700;
+  font-size: 1rem;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  box-shadow: 4px 4px 0 var(--ink);
+  text-decoration: none;
+  user-select: none;
+  line-height: 1.15;
+}
+
+.doodle-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.doodle-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.doodle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.doodle-btn-lime {
+  background: var(--lime);
+  color: var(--blue-stage);
+}
+
+.doodle-btn-blue {
+  background: var(--blue-stage);
+  color: #ffffff;
+}
+
+.doodle-btn-white {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.doodle-btn-red {
+  background: var(--flop-red);
+  color: #ffffff;
+}
+
+.doodle-btn-lg {
+  font-size: 1.25rem;
+  padding: 16px 28px;
+  border-radius: 16px;
+}
+
+.doodle-btn-sm {
+  font-size: 0.875rem;
+  padding: 8px 14px;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.stage-pill-btn {
+  font-family: var(--font-round);
+  font-weight: 700;
+  font-size: 0.875rem;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 3px 3px 0 #001c7a;
+  transition: transform 0.1s ease;
+}
+
+.stage-pill-btn:hover {
+  transform: translateY(-1px);
+  background: var(--lime);
+  color: var(--blue-stage);
+}
+
+/* ==================== STICKERS & CARDS ==================== */
+
+.sticker-card {
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--blue-stage);
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sticker-card-ink {
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--ink);
+  position: relative;
+}
+
+.sticker-fold {
+  position: relative;
+  overflow: hidden;
+}
+
+.sticker-fold::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(225deg, #e7eefc 46%, #0c1538 48%, #ffffff 52%);
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+
+/* ==================== INPUTS ==================== */
+
+.doodle-input,
+.doodle-select {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 11px 14px;
+  outline: none;
+  box-shadow: 3px 3px 0 var(--blue-soft);
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.doodle-input:focus,
+.doodle-select:focus {
+  border-color: var(--blue-stage);
+  box-shadow: 4px 4px 0 var(--lime);
+}
+
+/* ==================== ANIMAÇÕES DE PALCO ==================== */
+
+@keyframes popBounce {
+  0% {
+    transform: scale(0.75) rotate(-3deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06) rotate(1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes urgentShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-3px, 2px) rotate(-1.5deg); }
+  40% { transform: translate(3px, -2px) rotate(1.5deg); }
+  60% { transform: translate(-3px, -1px) rotate(-1deg); }
+  80% { transform: translate(3px, 2px) rotate(1deg); }
+}
+
+@keyframes floatDoodle {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+@keyframes podiumRise {
+  0% {
+    transform: translateY(34px) scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.anim-pop {
+  animation: popBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-urgent {
+  animation: urgentShake 0.35s infinite;
+}
+
+.anim-float {
+  animation: floatDoodle 3.6s ease-in-out infinite;
+}
+
+.anim-podium {
+  animation: podiumRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==================== RESPONSIVIDADE ==================== */
+
+@media (max-width: 720px) {
+  .stage-wrapper {
+    padding: 12px 8px 24px;
+  }
+  .notebook-sheet {
+    padding: 40px 16px 28px;
+    border-radius: 14px;
+    box-shadow: 0 12px 26px rgba(0, 14, 70, 0.35), 6px 6px 0px #001c7a;
+  }
+  .notebook-hole {
+    width: 11px;
+    height: 11px;
+  }
+  .doodle-btn-lg {
+    font-size: 1.08rem;
+    padding: 14px 20px;
+  }
+}
