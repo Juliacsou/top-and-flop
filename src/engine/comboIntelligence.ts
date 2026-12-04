@@ -5,13 +5,11 @@ export const PLAYABLE_ALPHABET = [
   'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V',
 ];
 
-// Conjunto seguro para temas abertos (frases, desculpas, situações, coisas variadas)
 const BROAD_OPEN_LETTERS = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J',
   'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'V',
 ];
 
-// Conjunto seguro para listas de substantivos mais restritas (frutas, países, instrumentos, etc.)
 const STRICT_NOUN_LETTERS = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'L', 'M', 'P', 'R', 'S', 'T', 'V',
 ];
@@ -21,7 +19,6 @@ interface RuleMatch {
   allowed: string[];
 }
 
-// Regras específicas por domínio em Português para garantir ao menos 4+ opções reais para debate
 const DOMAIN_LETTER_RULES: RuleMatch[] = [
   {
     pattern: /instrumentos? musicais?/i,
@@ -33,22 +30,30 @@ const DOMAIN_LETTER_RULES: RuleMatch[] = [
   },
   {
     pattern: /pa[ií]ses/i,
-    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'I', 'J', 'M', 'N', 'P', 'R', 'S', 'T', 'U', 'V'],
+    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'I', 'J', 'M', 'N', 'P', 'R', 'S', 'T', 'U', 'V'],
   },
   {
-    pattern: /cidades? brasileiras?|capitais?/i,
+    pattern: /cidades?|capitais?/i,
     allowed: ['A', 'B', 'C', 'F', 'G', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
   },
   {
     pattern: /estados? brasileiros?/i,
-    allowed: ['A', 'B', 'C', 'E', 'G', 'M', 'P', 'R', 'S', 'T'],
+    allowed: ['A', 'B', 'C', 'M', 'P', 'R', 'S'],
   },
   {
-    pattern: /cores?|tonalidades?/i,
+    pattern: /praias?|ilhas?/i,
+    allowed: ['A', 'B', 'C', 'F', 'G', 'I', 'J', 'M', 'P', 'S', 'T'],
+  },
+  {
+    pattern: /cores?/i,
     allowed: ['A', 'B', 'C', 'D', 'L', 'M', 'P', 'R', 'V'],
   },
   {
-    pattern: /sabores? de (pizza|sorvete|pastel|bolo)/i,
+    pattern: /queijos?/i,
+    allowed: ['B', 'C', 'G', 'M', 'P', 'Q', 'R'],
+  },
+  {
+    pattern: /sabores? de (pizza|sorvete|bolo)/i,
     allowed: ['A', 'B', 'C', 'F', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T'],
   },
   {
@@ -56,66 +61,93 @@ const DOMAIN_LETTER_RULES: RuleMatch[] = [
     allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'J', 'N', 'P', 'R', 'S', 'T', 'V'],
   },
   {
-    pattern: /profiss[oõ]es/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+    pattern: /times? de futebol/i,
+    allowed: ['A', 'B', 'C', 'F', 'G', 'I', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'V'],
   },
   {
-    pattern: /animais?|bichos?|ra[cç]as? de cachorro/i,
+    pattern: /jogadores? de futebol/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /profiss[oõ]es/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'J', 'M', 'N', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /ra[cç]as? de cachorro/i,
+    allowed: ['B', 'C', 'D', 'G', 'H', 'L', 'P', 'R', 'S', 'T'],
+  },
+  {
+    pattern: /animais? marinhos?/i,
+    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'L', 'M', 'O', 'P', 'R', 'S', 'T'],
+  },
+  {
+    pattern: /animais?/i,
     allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'J', 'L', 'M', 'O', 'P', 'R', 'S', 'T', 'V'],
   },
   {
-    pattern: /bandeiras?|monumentos?|pontos? tur[ií]sticos?/i,
-    allowed: ['A', 'B', 'C', 'E', 'F', 'I', 'L', 'M', 'P', 'R', 'S', 'T'],
-  },
-  {
-    pattern: /marcas?|aplicativos?|apps?|redes? sociais?|sites?/i,
-    allowed: ['A', 'B', 'C', 'D', 'F', 'G', 'I', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V'],
-  },
-  {
-    pattern: /filmes?|s[eé]ries?|animes?|desenhos?|novelas?|jogos? de videogame|personagens?/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /cantores?|bandas?|m[uú]sicas?|rappers?|duplas?/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /comidas?|sobremesas?|doces?|salgadinhos?|bebidas?|ingredientes?|pratos?/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /nomes? (de|ruins|bonitos|estranhos)|apelidos?/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /meios? de transporte|carros?|ve[ií]culos?/i,
-    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /roupas?|acess[oó]rios?|cal[cç]ados?/i,
-    allowed: ['A', 'B', 'C', 'G', 'J', 'L', 'M', 'O', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /partes? do corpo|doen[cç]as?|sintomas?|rem[eé]dios?/i,
-    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
-  },
-  {
-    pattern: /flores?|plantas?|[aá]rvores?/i,
+    pattern: /flores?|plantas?/i,
     allowed: ['A', 'B', 'C', 'D', 'G', 'I', 'J', 'L', 'M', 'O', 'P', 'R', 'S', 'T', 'V'],
   },
   {
-    pattern: /planetas?|astros?|constela[cç][oõ]es?|elementos? qu[ií]micos?/i,
-    allowed: ['A', 'C', 'E', 'F', 'G', 'H', 'I', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V'],
+    pattern: /idiomas?/i,
+    allowed: ['A', 'C', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'P', 'R', 'S', 'T'],
   },
   {
-    pattern: /palavr[oõ]es?|g[ií]rias?|xingamentos?/i,
+    pattern: /meses|feriados?/i,
+    allowed: ['A', 'C', 'D', 'F', 'J', 'M', 'N', 'O', 'P', 'S', 'T'],
+  },
+  {
+    pattern: /marcas? de carro/i,
+    allowed: ['A', 'B', 'C', 'F', 'H', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /marcas?|aplicativos?|redes? sociais?|sites?/i,
+    allowed: ['A', 'B', 'C', 'D', 'F', 'G', 'I', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /animes?/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /filmes?|s[eé]ries?|desenhos?|novelas?|programas?|jogos?|personagens?|her[oó]is|vil[oõ]es/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /cantores?|bandas?|m[uú]sicas?|atores?|celebridades?|youtubers?|estilos? musicais?|livros?|memes?/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /comidas?|sobremesas?|doces?|bebidas?|drinks?|salgadinhos?|lanches?|pratos?|temperos?/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /nomes?|apelidos?/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /meios? de transporte/i,
+    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'H', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /roupas?|cal[cç]ados?|acess[oó]rios?/i,
+    allowed: ['A', 'B', 'C', 'G', 'J', 'L', 'M', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /partes? do corpo|rem[eé]dios?/i,
+    allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /palavr[oõ]es?|g[ií]rias?/i,
     allowed: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'L', 'M', 'O', 'P', 'R', 'S', 'T', 'V'],
+  },
+  {
+    pattern: /ferramentas?|eletrodom[eé]sticos?|m[oó]veis?|brinquedos?/i,
+    allowed: ['A', 'B', 'C', 'E', 'F', 'G', 'L', 'M', 'P', 'R', 'S', 'T', 'V'],
   },
 ];
 
-// Padrões de temas abertos (frases/situações/desculpas/coisas) que funcionam bem com letras amplas
 const OPEN_PROMPT_PATTERN =
-  /coisas?|motivos?|desculpas?|sinais?|lugares?|momentos?|hobbies?|segredos?|mentiras?|habilidades?|superpoderes?|presentes?|objetos?|tarefas?|gastos?|regras?|manias?|medos?|sonhos?|formas?|jeitos?|atitudes?|situa[cç][oõ]es?|raz[oõ]es?|fatos?|hist[oó]rias?|itens?|dicas?|perguntas?|respostas?/i;
+  /coisas?|motivos?|desculpas?|lugares?|pontos?|presentes?|objetos?|superpoderes?|fantasias?|mentiras?/i;
 
 export function getViableLettersForTheme(
   themeTitle: string,
@@ -140,8 +172,6 @@ export function getViableLettersForTheme(
 
   const baseSet = new Set(allowedBaseLetters);
   const filtered = pool.filter((l) => baseSet.has(l) && !blocked.has(l));
-
-  // Segurança caso sobre algo muito restrito
   return filtered.length > 0 ? filtered : STRICT_NOUN_LETTERS.filter((l) => baseSet.has(l));
 }
 

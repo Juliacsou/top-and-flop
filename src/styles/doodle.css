@@ -53,30 +53,38 @@ body {
 
 .stage-wrapper {
   min-height: 100vh;
-  padding: 20px 14px 36px;
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   position: relative;
   overflow-x: hidden;
 }
 
+.stage-center-box {
+  width: 100%;
+  max-width: 1020px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  z-index: 5;
+}
+
 .stage-topbar {
   width: 100%;
-  max-width: 1060px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
   z-index: 10;
   flex-wrap: wrap;
 }
 
 .notebook-sheet {
   width: 100%;
-  max-width: 1060px;
   background-color: var(--paper);
   /* Quadriculado leve de caderno escolar */
   background-image:
@@ -87,7 +95,7 @@ body {
   border-radius: 16px;
   box-shadow: 0 18px 40px rgba(0, 14, 70, 0.38), 10px 10px 0px #001c7a;
   position: relative;
-  padding: 46px 28px 42px;
+  padding: 48px 28px 40px;
   z-index: 5;
 }
 
@@ -128,17 +136,18 @@ body {
 /* ==================== TIPOGRAFIA DOODLE ==================== */
 
 .title-impact {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  font-family: var(--font-round);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
 }
 
 .title-skew {
-  font-family: var(--font-display);
+  font-family: var(--font-round);
+  font-weight: 700;
   font-style: italic;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   color: var(--ink);
   text-shadow: 3px 3px 0 var(--lime);
 }

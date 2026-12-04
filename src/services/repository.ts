@@ -12,10 +12,13 @@ import type {
 
 const LOCAL_KEYS = {
   themes: 'tf_local_themes_v1',
+  seedVersion: 'tf_local_seed_version',
   players: 'tf_local_players_v1',
   matches: 'tf_local_matches_v1',
   activeMatchId: 'tf_active_match_id_v1',
 };
+
+const CURRENT_SEED_VERSION = 'v2_broad_themes';
 
 export type StorageBackendMode = 'supabase' | 'local';
 
@@ -41,19 +44,13 @@ function writeLocal<T>(key: string, value: T) {
 
 function ensureLocalThemes(): ThemeItem[] {
   const existing = readLocal<ThemeItem[]>(LOCAL_KEYS.themes, []);
-  if (existing.length === 0) {
-    writeLocal(LOCAL_KEYS.themes, DEFAULT_SEED_THEMES);
-    return DEFAULT_SEED_THEMES;
-  }
+  const savedVersion = localStorage.getItem(LOCAL_KEYS.seedVersion);
 
-  // Mescla automaticamente novos temas do catálogo sem sobrescrever edições/pausas/temas customizados
-  const existingTitles = new Set(existing.map((t) => t.title.trim().toLowerCase()));
-  const missingSeeds = DEFAULT_SEED_THEMES.filter(
-    (s) => !existingTitles.has(s.title.trim().toLowerCase())
-  );
-  if (missingSeeds.length > 0) {
-    const merged = [...existing, ...missingSeeds];
+  if (existing.length === 0 || savedVersion !== CURRENT_SEED_VERSION) {
+    const customOnly = existing.filter((t) => t.isCustom);
+    const merged = [...customOnly, ...DEFAULT_SEED_THEMES];
     writeLocal(LOCAL_KEYS.themes, merged);
+    localStorage.setItem(LOCAL_KEYS.seedVersion, CURRENT_SEED_VERSION);
     return merged;
   }
   return existing;

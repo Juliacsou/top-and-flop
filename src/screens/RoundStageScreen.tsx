@@ -361,15 +361,16 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           <div
             className={!isSpinning ? 'anim-pop' : ''}
             style={{
-              width: phase === 'judgment' ? 76 : 104,
-              height: phase === 'judgment' ? 76 : 104,
+              width: phase === 'judgment' ? 74 : 100,
+              height: phase === 'judgment' ? 74 : 100,
               background: '#B9FC01',
               color: '#0131CD',
-              border: '4px solid #0C1538',
+              border: '3.5px solid #0C1538',
               borderRadius: 18,
-              boxShadow: '6px 6px 0 #0C1538',
-              fontFamily: 'var(--font-display)',
-              fontSize: phase === 'judgment' ? '2.6rem' : '4rem',
+              boxShadow: '5px 5px 0 #0C1538',
+              fontFamily: 'var(--font-round)',
+              fontWeight: 700,
+              fontSize: phase === 'judgment' ? '2.5rem' : '3.8rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -440,20 +441,20 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
               maxWidth: 460,
               padding: '16px 22px',
               borderRadius: 22,
-              border: '4px solid #0C1538',
+              border: '3.5px solid #0C1538',
               background: timeExpiredFlash
                 ? '#FF3358'
                 : isUrgent
                   ? '#FFE5EA'
                   : '#FFFFFF',
-              boxShadow: '7px 7px 0 #0C1538',
+              boxShadow: '6px 6px 0 #0C1538',
               textAlign: 'center',
             }}
           >
             {timeExpiredFlash ? (
               <div
                 className="title-impact"
-                style={{ fontSize: 'clamp(2rem, 6vw, 3rem)', color: '#FFFFFF' }}
+                style={{ fontSize: 'clamp(2rem, 6vw, 2.9rem)', color: '#FFFFFF' }}
               >
                 TEMPO ESGOTADO!
               </div>
@@ -462,7 +463,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
                 <div
                   className="title-impact"
                   style={{
-                    fontSize: 'clamp(3.8rem, 10vw, 5.6rem)',
+                    fontSize: 'clamp(3.6rem, 9vw, 5.2rem)',
                     color: isUrgent ? '#FF3358' : '#0131CD',
                     lineHeight: 0.95,
                   }}
