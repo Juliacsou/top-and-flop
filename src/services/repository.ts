@@ -79,7 +79,7 @@ export async function checkBackendConnection(): Promise<{
   if (!client) {
     return { mode: 'local' };
   }
-  const { error } = await client.from('themes').select('id').limit(1);
+  const { error } = await client.from('tf_themes').select('id').limit(1);
   if (error) {
     return { mode: 'local', error: error.message };
   }
@@ -92,7 +92,7 @@ export async function fetchThemes(): Promise<{ themes: ThemeItem[]; mode: Storag
   const client = getSupabaseClient();
   if (client) {
     const { data, error } = await client
-      .from('themes')
+      .from('tf_themes')
       .select('id, title, category, is_custom, is_active, created_at')
       .order('title', { ascending: true });
 
@@ -105,7 +105,7 @@ export async function fetchThemes(): Promise<{ themes: ThemeItem[]; mode: Storag
           is_active: true,
         }));
         const { data: inserted } = await client
-          .from('themes')
+          .from('tf_themes')
           .insert(seedPayload)
           .select('id, title, category, is_custom, is_active, created_at');
         if (inserted && inserted.length > 0) {
@@ -145,7 +145,7 @@ export async function createTheme(title: string, category = 'Geral'): Promise<Th
   const client = getSupabaseClient();
   if (client) {
     const { data, error } = await client
-      .from('themes')
+      .from('tf_themes')
       .insert({
         title: cleanTitle,
         category,
@@ -191,7 +191,7 @@ export async function updateTheme(
     if (patch.category !== undefined) updatePayload.category = patch.category;
     if (patch.isActive !== undefined) updatePayload.is_active = patch.isActive;
 
-    const { error } = await client.from('themes').update(updatePayload).eq('id', id);
+    const { error } = await client.from('tf_themes').update(updatePayload).eq('id', id);
     if (!error) return;
   }
 
@@ -212,7 +212,7 @@ export async function updateTheme(
 export async function deleteTheme(id: string): Promise<void> {
   const client = getSupabaseClient();
   if (client) {
-    const { error } = await client.from('themes').delete().eq('id', id);
+    const { error } = await client.from('tf_themes').delete().eq('id', id);
     if (!error) return;
   }
   const list = ensureLocalThemes();
@@ -228,7 +228,7 @@ export async function fetchSavedPlayers(): Promise<PlayerProfile[]> {
   const client = getSupabaseClient();
   if (client) {
     const { data, error } = await client
-      .from('players')
+      .from('tf_players')
       .select('id, name, avatar_id, color_hex, created_at')
       .order('created_at', { ascending: false });
 
@@ -257,7 +257,7 @@ export async function upsertPlayerProfile(player: {
   if (client) {
     // Check case-insensitive existing player first
     const { data: existingList } = await client
-      .from('players')
+      .from('tf_players')
       .select('id, name, avatar_id, color_hex, created_at')
       .ilike('name', cleanName)
       .limit(1);
@@ -265,7 +265,7 @@ export async function upsertPlayerProfile(player: {
     if (existingList && existingList.length > 0) {
       const existing = existingList[0];
       const { data: updated } = await client
-        .from('players')
+        .from('tf_players')
         .update({
           name: cleanName,
           avatar_id: player.avatarId,
@@ -286,7 +286,7 @@ export async function upsertPlayerProfile(player: {
       }
     } else {
       const { data: inserted } = await client
-        .from('players')
+        .from('tf_players')
         .insert({
           name: cleanName,
           avatar_id: player.avatarId,
@@ -351,7 +351,7 @@ export async function createMatchSession(
   const client = getSupabaseClient();
   if (client) {
     const { data: matchRow, error: matchErr } = await client
-      .from('matches')
+      .from('tf_matches')
       .insert({
         status: 'in_progress',
         total_rounds: config.totalRounds,
@@ -372,7 +372,7 @@ export async function createMatchSession(
         worst_count: 0,
         display_order: idx,
       }));
-      await client.from('match_players').insert(mpRows);
+      await client.from('tf_match_players').insert(mpRows);
 
       const session: MatchSession = {
         id: matchRow.id,
@@ -434,26 +434,26 @@ export async function loadMatchById(matchId: string): Promise<MatchSession | nul
   const client = getSupabaseClient();
   if (client) {
     const { data: matchRow, error } = await client
-      .from('matches')
+      .from('tf_matches')
       .select('*')
       .eq('id', matchId)
       .single();
 
     if (!error && matchRow) {
       const { data: mpRows } = await client
-        .from('match_players')
-        .select('player_id, score, best_count, worst_count, display_order, players(id, name, avatar_id, color_hex)')
+        .from('tf_match_players')
+        .select('player_id, score, best_count, worst_count, display_order, tf_players(id, name, avatar_id, color_hex)')
         .eq('match_id', matchId)
         .order('display_order', { ascending: true });
 
       const { data: roundRows } = await client
-        .from('rounds')
+        .from('tf_rounds')
         .select('*')
         .eq('match_id', matchId)
         .order('round_number', { ascending: true });
 
       const players: MatchPlayer[] = (mpRows ?? []).map((row) => {
-        const joined = Array.isArray(row.players) ? row.players[0] : row.players;
+        const joined = Array.isArray(row.tf_players) ? row.tf_players[0] : row.tf_players;
         return {
           playerId: row.player_id,
           name: joined?.name ?? 'Jogador',
@@ -509,7 +509,7 @@ export async function getActiveInProgressMatch(): Promise<MatchSession | null> {
   const client = getSupabaseClient();
   if (client) {
     const { data } = await client
-      .from('matches')
+      .from('tf_matches')
       .select('id')
       .eq('status', 'in_progress')
       .order('created_at', { ascending: false })
@@ -573,7 +573,7 @@ export async function submitRoundResult(
       payload.themeId && !payload.themeId.startsWith('seed-theme-') ? payload.themeId : null;
 
     const { data: insertedRound, error: roundErr } = await client
-      .from('rounds')
+      .from('tf_rounds')
       .insert({
         match_id: match.id,
         round_number: roundNumber,
@@ -597,7 +597,7 @@ export async function submitRoundResult(
           )
           .map((p) =>
             client
-              .from('match_players')
+              .from('tf_match_players')
               .update({
                 score: p.score,
                 best_count: p.bestCount,
@@ -607,7 +607,7 @@ export async function submitRoundResult(
               .eq('player_id', p.playerId)
           ),
         client
-          .from('matches')
+          .from('tf_matches')
           .update({
             current_round: nextRound,
             status: nextStatus,
@@ -663,14 +663,14 @@ export async function undoLastRound(match: MatchSession): Promise<MatchSession> 
   const client = getSupabaseClient();
   if (client) {
     await Promise.all([
-      client.from('rounds').delete().eq('id', lastRound.id),
+      client.from('tf_rounds').delete().eq('id', lastRound.id),
       ...updatedPlayers
         .filter(
           (p) => p.playerId === lastRound.bestPlayerId || p.playerId === lastRound.worstPlayerId
         )
         .map((p) =>
           client
-            .from('match_players')
+            .from('tf_match_players')
             .update({
               score: p.score,
               best_count: p.bestCount,
@@ -680,7 +680,7 @@ export async function undoLastRound(match: MatchSession): Promise<MatchSession> 
             .eq('player_id', p.playerId)
         ),
       client
-        .from('matches')
+        .from('tf_matches')
         .update({
           current_round: targetRound,
           status: 'in_progress',
@@ -712,7 +712,7 @@ export async function finishMatchEarly(match: MatchSession): Promise<MatchSessio
   const client = getSupabaseClient();
   if (client) {
     await client
-      .from('matches')
+      .from('tf_matches')
       .update({
         status: 'finished',
         finished_at: finishedAt,
@@ -740,7 +740,7 @@ export async function fetchFinishedMatches(limit = 15): Promise<MatchSession[]> 
   const client = getSupabaseClient();
   if (client) {
     const { data: matchRows, error } = await client
-      .from('matches')
+      .from('tf_matches')
       .select('id')
       .eq('status', 'finished')
       .order('finished_at', { ascending: false })

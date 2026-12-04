@@ -4,7 +4,7 @@
 create extension if not exists "pgcrypto";
 
 -- 1. Jogadores recorrentes do grupo
-create table if not exists public.players (
+create table if not exists public.tf_players (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   avatar_id text not null,
@@ -12,24 +12,24 @@ create table if not exists public.players (
   created_at timestamptz not null default now()
 );
 
-create unique index if not exists players_name_lower_idx
-  on public.players (lower(trim(name)));
+create unique index if not exists tf_players_name_lower_idx
+  on public.tf_players (lower(trim(name)));
 
 -- 2. Banco de temas (oficiais + customizados)
-create table if not exists public.themes (
+create table if not exists public.tf_themes (
   id uuid primary key default gen_random_uuid(),
   title text not null,
-  category text not null default 'Dia a Dia',
+  category text not null default 'Geral',
   is_custom boolean not null default false,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
 
-create unique index if not exists themes_title_lower_idx
-  on public.themes (lower(trim(title)));
+create unique index if not exists tf_themes_title_lower_idx
+  on public.tf_themes (lower(trim(title)));
 
 -- 3. Partidas
-create table if not exists public.matches (
+create table if not exists public.tf_matches (
   id uuid primary key default gen_random_uuid(),
   status text not null default 'in_progress' check (status in ('in_progress', 'finished')),
   total_rounds integer not null default 10,
@@ -42,10 +42,10 @@ create table if not exists public.matches (
 );
 
 -- 4. Participantes e pontuação em cada partida
-create table if not exists public.match_players (
+create table if not exists public.tf_match_players (
   id uuid primary key default gen_random_uuid(),
-  match_id uuid not null references public.matches(id) on delete cascade,
-  player_id uuid not null references public.players(id) on delete cascade,
+  match_id uuid not null references public.tf_matches(id) on delete cascade,
+  player_id uuid not null references public.tf_players(id) on delete cascade,
   score integer not null default 0,
   best_count integer not null default 0,
   worst_count integer not null default 0,
@@ -53,48 +53,48 @@ create table if not exists public.match_players (
   unique (match_id, player_id)
 );
 
-create index if not exists match_players_match_idx on public.match_players (match_id);
+create index if not exists tf_match_players_match_idx on public.tf_match_players (match_id);
 
 -- 5. Histórico de rodadas
-create table if not exists public.rounds (
+create table if not exists public.tf_rounds (
   id uuid primary key default gen_random_uuid(),
-  match_id uuid not null references public.matches(id) on delete cascade,
+  match_id uuid not null references public.tf_matches(id) on delete cascade,
   round_number integer not null,
-  theme_id uuid references public.themes(id) on delete set null,
+  theme_id uuid references public.tf_themes(id) on delete set null,
   theme_title text not null,
   letter text not null,
-  best_player_id uuid references public.players(id) on delete set null,
-  worst_player_id uuid references public.players(id) on delete set null,
+  best_player_id uuid references public.tf_players(id) on delete set null,
+  worst_player_id uuid references public.tf_players(id) on delete set null,
   created_at timestamptz not null default now(),
   unique (match_id, round_number)
 );
 
-create index if not exists rounds_match_idx on public.rounds (match_id);
+create index if not exists tf_rounds_match_idx on public.tf_rounds (match_id);
 
 -- Row Level Security (acesso rápido sem login obrigatório para uso como Mestre de Cerimônias na festa)
-alter table public.players enable row level security;
-alter table public.themes enable row level security;
-alter table public.matches enable row level security;
-alter table public.match_players enable row level security;
-alter table public.rounds enable row level security;
+alter table public.tf_players enable row level security;
+alter table public.tf_themes enable row level security;
+alter table public.tf_matches enable row level security;
+alter table public.tf_match_players enable row level security;
+alter table public.tf_rounds enable row level security;
 
-drop policy if exists "Public full access players" on public.players;
-create policy "Public full access players" on public.players for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Public full access tf_players" on public.tf_players;
+create policy "Public full access tf_players" on public.tf_players for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists "Public full access themes" on public.themes;
-create policy "Public full access themes" on public.themes for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Public full access tf_themes" on public.tf_themes;
+create policy "Public full access tf_themes" on public.tf_themes for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists "Public full access matches" on public.matches;
-create policy "Public full access matches" on public.matches for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Public full access tf_matches" on public.tf_matches;
+create policy "Public full access tf_matches" on public.tf_matches for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists "Public full access match_players" on public.match_players;
-create policy "Public full access match_players" on public.match_players for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Public full access tf_match_players" on public.tf_match_players;
+create policy "Public full access tf_match_players" on public.tf_match_players for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists "Public full access rounds" on public.rounds;
-create policy "Public full access rounds" on public.rounds for all to anon, authenticated using (true) with check (true);
+drop policy if exists "Public full access tf_rounds" on public.tf_rounds;
+create policy "Public full access tf_rounds" on public.tf_rounds for all to anon, authenticated using (true) with check (true);
 
 -- Seed inicial: 736 temas variados em Português (idempotente)
-insert into public.themes (title, category, is_custom, is_active) values
+insert into public.tf_themes (title, category, is_custom, is_active) values
   ('Melhores comidas', 'Geral', false, true),
   ('Melhores sobremesas', 'Geral', false, true),
   ('Piores sabores de pizza', 'Geral', false, true),
