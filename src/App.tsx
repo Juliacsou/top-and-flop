@@ -78,10 +78,12 @@ export function App() {
   }, []);
 
   const handleToggleMute = () => {
+    soundEngine.unlock();
     setIsMuted(soundEngine.toggleMute());
   };
 
   const handleStartMatch = async (config: MatchSetupConfig) => {
+    soundEngine.unlock();
     const match = await createMatchSession(config, PLAYABLE_ALPHABET);
     setActiveMatch(match);
     setRematchPlayers(undefined);

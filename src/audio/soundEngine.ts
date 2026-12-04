@@ -4,14 +4,42 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private muted: boolean;
+  private unlocked = false;
 
   constructor() {
     this.muted = localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+    this.bindMobileUnlockListeners();
   }
 
-  private getContext(): AudioContext | null {
-    if (this.muted) return null;
-    if (!this.ctx && typeof window !== 'undefined') {
+  private bindMobileUnlockListeners() {
+    if (typeof window === 'undefined') return;
+    const handleGesture = () => {
+      this.unlock();
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('touchstart', handleGesture, true);
+        window.removeEventListener('pointerdown', handleGesture, true);
+        window.removeEventListener('click', handleGesture, true);
+      }
+    };
+    window.addEventListener('touchstart', handleGesture, { capture: true, passive: true });
+    window.addEventListener('pointerdown', handleGesture, { capture: true, passive: true });
+    window.addEventListener('click', handleGesture, { capture: true, passive: true });
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+
+    // Permite áudio no iOS Safari mesmo com chave lateral silenciosa (iOS 16.4+)
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      try {
+        nav.audioSession.type = 'playback';
+      } catch {
+        // ignore unsupported browsers
+      }
+    }
+
+    if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -25,15 +53,46 @@ class SoundEngine {
         comp.release.value = 0.15;
 
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.85;
+        this.masterGain.gain.value = 0.9;
         this.masterGain.connect(comp);
         comp.connect(this.ctx.destination);
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+
     return this.ctx;
+  }
+
+  // Deve ser chamado de forma síncrona dentro de toques/cliques no celular
+  unlock() {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    if (!this.unlocked) {
+      try {
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.start(0);
+        this.unlocked = true;
+      } catch {
+        // ignore unlock errors
+      }
+    }
+  }
+
+  private getContext(): AudioContext | null {
+    if (this.muted) return null;
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
   }
 
   isMuted(): boolean {
@@ -43,6 +102,9 @@ class SoundEngine {
   toggleMute(): boolean {
     this.muted = !this.muted;
     localStorage.setItem(MUTE_STORAGE_KEY, String(this.muted));
+    if (!this.muted) {
+      this.unlock();
+    }
     return this.muted;
   }
 
@@ -135,20 +197,17 @@ class SoundEngine {
     noise.start(now);
   }
 
-  // Clique percussivo de roleta estilo madeira/marimba
   playRouletteTick() {
     this.playSynthNote({ freq: 680, endFreq: 420, duration: 0.045, type: 'sine', volume: 0.12, cutoff: 2600 });
     this.playNoisePerc(0.025, 2400, 0.05);
   }
 
-  // Acorde alegre travando o sorteio
   playLockIn() {
     this.playSynthNote({ freq: 523.25, duration: 0.16, type: 'triangle', volume: 0.16, cutoff: 3200 });
     this.playSynthNote({ freq: 659.25, duration: 0.18, delay: 0.05, type: 'triangle', volume: 0.15, cutoff: 3400 });
     this.playSynthNote({ freq: 783.99, duration: 0.24, delay: 0.1, type: 'sine', volume: 0.18, cutoff: 4200 });
   }
 
-  // Contagem preparatória 3 - 2 - 1
   playPrepBeep(step: 3 | 2 | 1) {
     const freqs: Record<3 | 2 | 1, number> = { 3: 440, 2: 493.88, 1: 587.33 };
     const f = freqs[step];
@@ -156,7 +215,6 @@ class SoundEngine {
     this.playSynthNote({ freq: f * 2, duration: 0.1, type: 'triangle', volume: 0.06, cutoff: 4000 });
   }
 
-  // Explosão sonora do "VALENDO!" quando o cronômetro principal começa
   playStartBurst() {
     this.playSynthNote({ freq: 140, endFreq: 55, duration: 0.16, type: 'sine', volume: 0.26, cutoff: 600 });
     this.playSynthNote({ freq: 523.25, duration: 0.2, type: 'triangle', volume: 0.18, cutoff: 3800 });
@@ -165,7 +223,6 @@ class SoundEngine {
     this.playNoisePerc(0.08, 3200, 0.09);
   }
 
-  // Tic-tac de relógio suave ou cardíaco urgente nos últimos 3s
   playTimerTick(urgent = false) {
     if (urgent) {
       this.playSynthNote({ freq: 130, endFreq: 52, duration: 0.11, type: 'sine', volume: 0.24, cutoff: 480 });
@@ -177,7 +234,6 @@ class SoundEngine {
     }
   }
 
-  // Buzina encorpada de game show ao fim do tempo
   playBuzzer() {
     const chord = [174.61, 220, 261.63];
     chord.forEach((f) => {
@@ -194,7 +250,6 @@ class SoundEngine {
     this.playNoisePerc(0.14, 1500, 0.08);
   }
 
-  // Arpejo brilhante estilo celesta para o TOP (+1)
   playTopChime() {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((f, idx) => {
@@ -209,7 +264,6 @@ class SoundEngine {
     });
   }
 
-  // Trombone cômico "wah-wah-waaaah" para o FLOP (-1)
   playFlopSlide() {
     this.playSynthNote({ freq: 311.13, endFreq: 293.66, duration: 0.18, delay: 0, type: 'sawtooth', volume: 0.12, cutoff: 1400 });
     this.playSynthNote({ freq: 293.66, endFreq: 277.18, duration: 0.18, delay: 0.17, type: 'sawtooth', volume: 0.12, cutoff: 1300 });
@@ -226,7 +280,6 @@ class SoundEngine {
     });
   }
 
-  // Fanfarra de pódio com grave + metais + sinos
   playPodiumFanfare() {
     this.playSynthNote({ freq: 130.81, duration: 0.65, delay: 0, type: 'triangle', volume: 0.22, cutoff: 700 });
     const melody = [
