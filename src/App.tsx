@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from './audio/soundEngine';
 import { NotebookStage } from './components/doodle/NotebookStage';
 import { SupabaseModal } from './components/modals/SupabaseModal';
-import { FULL_LETTERS, STANDARD_LETTERS } from './data/seedThemes';
+import { PLAYABLE_ALPHABET } from './engine/comboIntelligence';
 import { HomeScreen } from './screens/HomeScreen';
 import { PodiumScreen } from './screens/PodiumScreen';
 import { RoundStageScreen } from './screens/RoundStageScreen';
@@ -82,8 +82,7 @@ export function App() {
   };
 
   const handleStartMatch = async (config: MatchSetupConfig) => {
-    const letters = config.useHardLetters ? FULL_LETTERS : STANDARD_LETTERS;
-    const match = await createMatchSession(config, letters);
+    const match = await createMatchSession(config, PLAYABLE_ALPHABET);
     setActiveMatch(match);
     setRematchPlayers(undefined);
     setRoute('stage');
@@ -134,8 +133,8 @@ export function App() {
     setRoute('setup');
   };
 
-  const handleCreateTheme = async (title: string, category: string) => {
-    const created = await createTheme(title, category);
+  const handleCreateTheme = async (title: string) => {
+    const created = await createTheme(title, 'Geral');
     setThemes((prev) => [created, ...prev]);
   };
 

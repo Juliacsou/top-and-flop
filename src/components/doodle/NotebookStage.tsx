@@ -70,28 +70,6 @@ export const NotebookStage: React.FC<NotebookStageProps> = ({
           ))}
         </div>
 
-        <svg
-          style={{
-            position: 'absolute',
-            top: 44,
-            right: 18,
-            width: 56,
-            height: 56,
-            pointerEvents: 'none',
-            opacity: 0.2,
-          }}
-          viewBox="0 0 60 60"
-          aria-hidden="true"
-        >
-          <path
-            d="M30 6 L34 22 L50 18 L37 30 L48 44 L31 37 L22 52 L24 35 L8 32 L23 24 Z"
-            stroke="#0131CD"
-            strokeWidth="2.6"
-            fill="none"
-            strokeLinejoin="round"
-          />
-        </svg>
-
         {children}
       </main>
     </div>

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { UserPlus, X, Play, Users, Clock, Layers } from 'lucide-react';
+import { UserPlus, X, Play, Users, Clock, Hash } from 'lucide-react';
 import { DoodleAvatar } from '../components/doodle/DoodleAvatar';
 import { pickUniqueAvatarAndColor } from '../data/avatars';
-import { THEME_CATEGORIES } from '../data/seedThemes';
+import { ROUND_PRESETS, TIMER_PRESETS } from '../data/seedThemes';
 import type { MatchSetupConfig, PlayerProfile, ThemeItem } from '../types/game';
 
 interface SetupScreenProps {
@@ -24,10 +24,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [nameInput, setNameInput] = useState('');
   const [totalRounds, setTotalRounds] = useState<number>(10);
   const [timerSeconds, setTimerSeconds] = useState<number>(10);
-  const [useHardLetters, setUseHardLetters] = useState<boolean>(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([
-    ...THEME_CATEGORIES,
-  ]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -79,19 +75,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     setPlayers((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) => {
-      if (prev.includes(cat)) {
-        if (prev.length === 1) return prev;
-        return prev.filter((c) => c !== cat);
-      }
-      return [...prev, cat];
-    });
-  };
-
-  const availableThemesCount = themes.filter(
-    (t) => t.isActive && selectedCategories.includes(t.category)
-  ).length;
+  const activeThemesCount = themes.filter((t) => t.isActive).length;
 
   const availableQuickSaved = savedPlayers.filter(
     (sp) => !players.some((p) => p.name.trim().toLowerCase() === sp.name.trim().toLowerCase())
@@ -102,8 +86,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       setErrorMsg('Adicione pelo menos 2 jogadores.');
       return;
     }
-    if (availableThemesCount === 0) {
-      setErrorMsg('Selecione pelo menos 1 categoria com temas ativos.');
+    if (activeThemesCount === 0) {
+      setErrorMsg('Nenhum tema ativo disponível.');
       return;
     }
 
@@ -112,10 +96,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     try {
       await onStartMatch({
         players,
-        totalRounds: Math.max(1, Math.min(50, totalRounds)),
-        timerSeconds: Math.max(5, Math.min(90, timerSeconds)),
-        useHardLetters,
-        selectedCategories,
+        totalRounds,
+        timerSeconds,
       });
     } finally {
       setSubmitting(false);
@@ -305,7 +287,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         )}
       </section>
 
-      {/* CONFIGURAÇÕES DA PARTIDA */}
+      {/* RODADAS E TEMPO (PRESETS FIXOS) */}
       <div className="grid-2-cols">
         <section className="sticker-card" style={{ padding: 20, background: '#FFFFFF' }}>
           <h2
@@ -318,94 +300,24 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               gap: 8,
             }}
           >
-            <Clock size={19} color="#0131CD" />
-            Rodadas &amp; Cronômetro
+            <Hash size={19} color="#0131CD" />
+            Rodadas
           </h2>
 
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Rodadas: <span style={{ color: '#0131CD' }}>{totalRounds}</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {[5, 8, 10, 15].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`doodle-btn doodle-btn-sm ${
-                    totalRounds === n ? 'doodle-btn-lime' : 'doodle-btn-white'
-                  }`}
-                  onClick={() => setTotalRounds(n)}
-                >
-                  {n}
-                </button>
-              ))}
-              <input
-                type="number"
-                min={1}
-                max={50}
-                className="doodle-input"
-                style={{ width: 82, padding: '6px 10px', textAlign: 'center' }}
-                value={totalRounds}
-                onChange={(e) => setTotalRounds(Number(e.target.value) || 1)}
-                aria-label="Rodadas personalizadas"
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Tempo: <span style={{ color: '#0131CD' }}>{timerSeconds}s</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {[10, 15, 20, 30].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`doodle-btn doodle-btn-sm ${
-                    timerSeconds === s ? 'doodle-btn-lime' : 'doodle-btn-white'
-                  }`}
-                  onClick={() => setTimerSeconds(s)}
-                >
-                  {s}s
-                </button>
-              ))}
-              <input
-                type="number"
-                min={5}
-                max={90}
-                className="doodle-input"
-                style={{ width: 82, padding: '6px 10px', textAlign: 'center' }}
-                value={timerSeconds}
-                onChange={(e) => setTimerSeconds(Number(e.target.value) || 5)}
-                aria-label="Segundos personalizados"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: 8, fontSize: '0.94rem' }}>
-              Letras:
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+            {ROUND_PRESETS.map((n) => (
               <button
+                key={n}
                 type="button"
-                className={`doodle-btn doodle-btn-sm ${
-                  !useHardLetters ? 'doodle-btn-blue' : 'doodle-btn-white'
+                className={`doodle-btn ${
+                  totalRounds === n ? 'doodle-btn-lime' : 'doodle-btn-white'
                 }`}
-                onClick={() => setUseHardLetters(false)}
+                style={{ minWidth: 56 }}
+                onClick={() => setTotalRounds(n)}
               >
-                Padrão
+                {n}
               </button>
-              <button
-                type="button"
-                className={`doodle-btn doodle-btn-sm ${
-                  useHardLetters ? 'doodle-btn-blue' : 'doodle-btn-white'
-                }`}
-                onClick={() => setUseHardLetters(true)}
-              >
-                A-Z Completo
-              </button>
-            </div>
+            ))}
           </div>
         </section>
 
@@ -420,27 +332,24 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               gap: 8,
             }}
           >
-            <Layers size={19} color="#0131CD" />
-            Temas ({availableThemesCount})
+            <Clock size={19} color="#0131CD" />
+            Tempo
           </h2>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
-            {THEME_CATEGORIES.map((cat) => {
-              const active = selectedCategories.includes(cat);
-              const count = themes.filter((t) => t.isActive && t.category === cat).length;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`doodle-btn doodle-btn-sm ${
-                    active ? 'doodle-btn-lime' : 'doodle-btn-white'
-                  }`}
-                  onClick={() => toggleCategory(cat)}
-                >
-                  {cat} ({count})
-                </button>
-              );
-            })}
+          <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap' }}>
+            {TIMER_PRESETS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={`doodle-btn ${
+                  timerSeconds === s ? 'doodle-btn-lime' : 'doodle-btn-white'
+                }`}
+                style={{ minWidth: 64 }}
+                onClick={() => setTimerSeconds(s)}
+              >
+                {s}s
+              </button>
+            ))}
           </div>
         </section>
       </div>

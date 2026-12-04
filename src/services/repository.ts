@@ -45,6 +45,17 @@ function ensureLocalThemes(): ThemeItem[] {
     writeLocal(LOCAL_KEYS.themes, DEFAULT_SEED_THEMES);
     return DEFAULT_SEED_THEMES;
   }
+
+  // Mescla automaticamente novos temas do catálogo sem sobrescrever edições/pausas/temas customizados
+  const existingTitles = new Set(existing.map((t) => t.title.trim().toLowerCase()));
+  const missingSeeds = DEFAULT_SEED_THEMES.filter(
+    (s) => !existingTitles.has(s.title.trim().toLowerCase())
+  );
+  if (missingSeeds.length > 0) {
+    const merged = [...existing, ...missingSeeds];
+    writeLocal(LOCAL_KEYS.themes, merged);
+    return merged;
+  }
   return existing;
 }
 
@@ -83,15 +94,13 @@ export async function fetchThemes(): Promise<{ themes: ThemeItem[]; mode: Storag
     const { data, error } = await client
       .from('themes')
       .select('id, title, category, is_custom, is_active, created_at')
-      .order('category', { ascending: true })
       .order('title', { ascending: true });
 
     if (!error && data) {
       if (data.length === 0) {
-        // Seed initial themes into empty Supabase table automatically
         const seedPayload = DEFAULT_SEED_THEMES.map((t) => ({
           title: t.title,
-          category: t.category,
+          category: 'Geral',
           is_custom: false,
           is_active: true,
         }));
@@ -131,7 +140,7 @@ export async function fetchThemes(): Promise<{ themes: ThemeItem[]; mode: Storag
   return { mode: 'local', themes: ensureLocalThemes() };
 }
 
-export async function createTheme(title: string, category: string): Promise<ThemeItem> {
+export async function createTheme(title: string, category = 'Geral'): Promise<ThemeItem> {
   const cleanTitle = title.trim();
   const client = getSupabaseClient();
   if (client) {
@@ -348,7 +357,7 @@ export async function createMatchSession(
         total_rounds: config.totalRounds,
         timer_seconds: config.timerSeconds,
         allowed_letters: allowedLetters,
-        selected_categories: config.selectedCategories,
+        selected_categories: ['Geral'],
         current_round: 1,
       })
       .select('*')
@@ -371,7 +380,7 @@ export async function createMatchSession(
         totalRounds: config.totalRounds,
         timerSeconds: config.timerSeconds,
         allowedLetters,
-        selectedCategories: config.selectedCategories,
+        selectedCategories: ['Geral'],
         currentRound: 1,
         players: persistedPlayers.map((p, idx) => ({
           playerId: p.id,
@@ -398,7 +407,7 @@ export async function createMatchSession(
     totalRounds: config.totalRounds,
     timerSeconds: config.timerSeconds,
     allowedLetters,
-    selectedCategories: config.selectedCategories,
+    selectedCategories: ['Geral'],
     currentRound: 1,
     players: persistedPlayers.map((p, idx) => ({
       playerId: p.id,

@@ -85,6 +85,4 @@ export interface MatchSetupConfig {
   players: PlayerProfile[];
   totalRounds: number;
   timerSeconds: number;
-  useHardLetters: boolean;
-  selectedCategories: string[];
 }

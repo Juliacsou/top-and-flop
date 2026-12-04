@@ -1,4 +1,5 @@
 import type { MatchPlayer, RoundRecord, ThemeItem } from '../types/game';
+import { getViableLettersForTheme } from './comboIntelligence';
 
 export interface DrawnPrompt {
   theme: ThemeItem;
@@ -21,7 +22,7 @@ export function drawThemeAndLetter(
     previousRounds.map((r) => r.themeId).filter((id): id is string => Boolean(id))
   );
 
-  // Prefer themes not yet used in this match
+  // Prioriza temas ainda não sorteados nesta partida
   let candidateThemes = pool.filter(
     (t) => !usedThemeIds.has(t.id) && t.id !== excludeCurrent?.themeId
   );
@@ -32,10 +33,11 @@ export function drawThemeAndLetter(
     candidateThemes = pool;
   }
 
-  // Try up to 40 times to avoid repeating (theme, letter) combo or exact previous spin
-  for (let attempt = 0; attempt < 40; attempt++) {
+  // Tenta até 60 combinações garantindo compatibilidade real Tema × Letra
+  for (let attempt = 0; attempt < 60; attempt++) {
     const theme = candidateThemes[Math.floor(Math.random() * candidateThemes.length)];
-    const letter = allowedLetters[Math.floor(Math.random() * allowedLetters.length)];
+    const viableLetters = getViableLettersForTheme(theme.title, undefined, allowedLetters);
+    const letter = viableLetters[Math.floor(Math.random() * viableLetters.length)];
     const comboKey = `${theme.title.toLowerCase()}::${letter}`;
     const isSameAsExcluded =
       excludeCurrent &&
@@ -47,9 +49,13 @@ export function drawThemeAndLetter(
     }
   }
 
-  // Fallback guaranteed return
   const fallbackTheme = candidateThemes[Math.floor(Math.random() * candidateThemes.length)];
-  const fallbackLetter = allowedLetters[Math.floor(Math.random() * allowedLetters.length)];
+  const fallbackLetters = getViableLettersForTheme(
+    fallbackTheme.title,
+    undefined,
+    allowedLetters
+  );
+  const fallbackLetter = fallbackLetters[Math.floor(Math.random() * fallbackLetters.length)];
   return { theme: fallbackTheme, letter: fallbackLetter };
 }
 

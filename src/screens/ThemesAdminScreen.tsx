@@ -1,14 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Plus, Search, Trash2, Check, X, Edit3 } from 'lucide-react';
-import { THEME_CATEGORIES } from '../data/seedThemes';
 import type { ThemeItem } from '../types/game';
 
 interface ThemesAdminScreenProps {
   themes: ThemeItem[];
-  onCreateTheme: (title: string, category: string) => Promise<void>;
+  onCreateTheme: (title: string) => Promise<void>;
   onUpdateTheme: (
     id: string,
-    patch: Partial<Pick<ThemeItem, 'title' | 'category' | 'isActive'>>
+    patch: Partial<Pick<ThemeItem, 'title' | 'isActive'>>
   ) => Promise<void>;
   onDeleteTheme: (id: string) => Promise<void>;
   onBack: () => void;
@@ -22,9 +21,7 @@ export const ThemesAdminScreen: React.FC<ThemesAdminScreenProps> = ({
   onBack,
 }) => {
   const [search, setSearch] = useState('');
-  const [filterCat, setFilterCat] = useState<string>('ALL');
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<string>(THEME_CATEGORIES[0]);
   const [creating, setCreating] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -32,19 +29,15 @@ export const ThemesAdminScreen: React.FC<ThemesAdminScreenProps> = ({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return themes.filter((t) => {
-      if (filterCat !== 'ALL' && t.category !== filterCat) return false;
-      if (q && !t.title.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [themes, search, filterCat]);
+    return themes.filter((t) => !q || t.title.toLowerCase().includes(q));
+  }, [themes, search]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
     setCreating(true);
     try {
-      await onCreateTheme(newTitle, newCategory);
+      await onCreateTheme(newTitle);
       setNewTitle('');
     } finally {
       setCreating(false);
@@ -97,78 +90,49 @@ export const ThemesAdminScreen: React.FC<ThemesAdminScreenProps> = ({
         <input
           type="text"
           className="doodle-input"
-          style={{ flex: '2 1 240px' }}
-          placeholder="Novo tema (ex: Piores desculpas pra faltar no trabalho)"
+          style={{ flex: '1 1 260px' }}
+          placeholder="Novo tema"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
         />
-        <select
-          className="doodle-select"
-          style={{ flex: '1 1 180px' }}
-          value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value)}
-        >
-          {THEME_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
         <button
           type="submit"
           className="doodle-btn doodle-btn-lime"
           disabled={creating || !newTitle.trim()}
         >
           <Plus size={18} />
-          Adicionar Tema
+          Adicionar
         </button>
       </form>
 
-      {/* Busca e filtros */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search
-            size={17}
-            color="#4B587C"
-            style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            className="doodle-input"
-            style={{ width: '100%', paddingLeft: 38 }}
-            placeholder="Buscar tema..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`doodle-btn doodle-btn-sm ${
-              filterCat === 'ALL' ? 'doodle-btn-blue' : 'doodle-btn-white'
-            }`}
-            onClick={() => setFilterCat('ALL')}
-          >
-            Todos ({themes.length})
-          </button>
-          {THEME_CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`doodle-btn doodle-btn-sm ${
-                filterCat === c ? 'doodle-btn-blue' : 'doodle-btn-white'
-              }`}
-              onClick={() => setFilterCat(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+      {/* Busca */}
+      <div style={{ position: 'relative' }}>
+        <Search
+          size={17}
+          color="#4B587C"
+          style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+        />
+        <input
+          type="text"
+          className="doodle-input"
+          style={{ width: '100%', paddingLeft: 38 }}
+          placeholder="Buscar tema..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       {/* Lista de temas */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 460, overflowY: 'auto', paddingRight: 4 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          maxHeight: 460,
+          overflowY: 'auto',
+          paddingRight: 4,
+        }}
+      >
         {filtered.map((t) => (
           <div
             key={t.id}
@@ -185,21 +149,7 @@ export const ThemesAdminScreen: React.FC<ThemesAdminScreenProps> = ({
               flexWrap: 'wrap',
             }}
           >
-            <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  background: '#E7EEFC',
-                  color: '#0131CD',
-                  border: '1.5px solid #0131CD',
-                  borderRadius: 999,
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  padding: '2px 9px',
-                }}
-              >
-                {t.category}
-              </span>
-
+            <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: 10 }}>
               {editingId === t.id ? (
                 <div style={{ display: 'flex', gap: 6, flex: 1 }}>
                   <input

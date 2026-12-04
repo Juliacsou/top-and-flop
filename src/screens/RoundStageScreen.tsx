@@ -59,11 +59,9 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
   const spinTimeoutRef = useRef<number | null>(null);
 
   const filteredThemes = useMemo(() => {
-    const byCategory = themes.filter(
-      (t) => t.isActive && match.selectedCategories.includes(t.category)
-    );
-    return byCategory.length > 0 ? byCategory : themes.filter((t) => t.isActive);
-  }, [themes, match.selectedCategories]);
+    const active = themes.filter((t) => t.isActive);
+    return active.length > 0 ? active : themes;
+  }, [themes]);
 
   const startSpinTimers = (target: { theme: ThemeItem; letter: string }) => {
     if (spinIntervalRef.current) window.clearInterval(spinIntervalRef.current);
@@ -323,90 +321,62 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           flexDirection: 'column',
           alignItems: 'center',
           gap: 16,
-          padding: phase === 'judgment' ? '8px 12px' : '16px 12px',
+          padding: phase === 'judgment' ? '14px 16px' : '22px 18px',
           background: '#E7EEFC',
           border: '3px solid #0C1538',
           borderRadius: 20,
           boxShadow: '6px 6px 0 #0131CD',
           position: 'relative',
+          textAlign: 'center',
         }}
       >
-        {drawnTheme && (
-          <span
+        <div style={{ maxWidth: 740, width: '100%' }}>
+          <h1
+            className="title-impact"
             style={{
-              background: '#FFFFFF',
-              border: '2px solid #0C1538',
-              borderRadius: 999,
-              padding: '3px 12px',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              color: '#0131CD',
-              textTransform: 'uppercase',
+              margin: 0,
+              fontSize:
+                phase === 'judgment'
+                  ? 'clamp(1.35rem, 3vw, 1.95rem)'
+                  : 'clamp(1.65rem, 4vw, 2.65rem)',
+              color: '#0C1538',
+              lineHeight: 1.1,
             }}
           >
-            {drawnTheme.category}
-          </span>
-        )}
+            {drawnTheme?.title ?? '...'}
+          </h1>
+        </div>
 
         <div
           style={{
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center',
-            gap: 18,
-            flexWrap: 'wrap',
-            textAlign: 'center',
-            width: '100%',
+            gap: 5,
           }}
         >
-          <div style={{ maxWidth: 620 }}>
-            <h1
-              className="title-impact"
-              style={{
-                margin: 0,
-                fontSize:
-                  phase === 'judgment'
-                    ? 'clamp(1.35rem, 3vw, 1.95rem)'
-                    : 'clamp(1.7rem, 4.2vw, 2.75rem)',
-                color: '#0C1538',
-                lineHeight: 1.08,
-              }}
-            >
-              {drawnTheme?.title ?? '...'}
-            </h1>
-          </div>
-
+          <span className="hand-note" style={{ fontSize: '0.98rem', color: '#0131CD' }}>
+            LETRA
+          </span>
           <div
+            className={!isSpinning ? 'anim-pop' : ''}
             style={{
+              width: phase === 'judgment' ? 76 : 104,
+              height: phase === 'judgment' ? 76 : 104,
+              background: '#B9FC01',
+              color: '#0131CD',
+              border: '4px solid #0C1538',
+              borderRadius: 18,
+              boxShadow: '6px 6px 0 #0C1538',
+              fontFamily: 'var(--font-display)',
+              fontSize: phase === 'judgment' ? '2.6rem' : '4rem',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              gap: 4,
+              justifyContent: 'center',
+              transform: 'rotate(-3deg)',
             }}
           >
-            <span className="hand-note" style={{ fontSize: '0.98rem', color: '#0131CD' }}>
-              LETRA
-            </span>
-            <div
-              className={!isSpinning ? 'anim-pop' : ''}
-              style={{
-                width: phase === 'judgment' ? 76 : 108,
-                height: phase === 'judgment' ? 76 : 108,
-                background: '#B9FC01',
-                color: '#0131CD',
-                border: '4px solid #0C1538',
-                borderRadius: 18,
-                boxShadow: '6px 6px 0 #0C1538',
-                fontFamily: 'var(--font-display)',
-                fontSize: phase === 'judgment' ? '2.7rem' : '4.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transform: 'rotate(-3deg)',
-              }}
-            >
-              {drawnLetter}
-            </div>
+            {drawnLetter}
           </div>
         </div>
       </div>
