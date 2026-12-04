@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import { DoodleAvatar } from '../components/doodle/DoodleAvatar';
+import { PLAYABLE_ALPHABET } from '../engine/comboIntelligence';
 import { drawThemeAndLetter, rankMatchWinners } from '../engine/gameLogic';
 import type { MatchSession, RoundPhase, ThemeItem } from '../types/game';
 
@@ -31,6 +32,8 @@ interface RoundStageScreenProps {
   onFinishEarly: () => Promise<void>;
 }
 
+const PREP_SECONDS = 3;
+
 export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
   match,
   themes,
@@ -40,6 +43,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
 }) => {
   const [phase, setPhase] = useState<RoundPhase>('draw');
   const [isSpinning, setIsSpinning] = useState<boolean>(true);
+  const [prepLeft, setPrepLeft] = useState<number>(PREP_SECONDS);
   const [drawnTheme, setDrawnTheme] = useState<ThemeItem | null>(null);
   const [drawnLetter, setDrawnLetter] = useState<string>('?');
 
@@ -63,6 +67,12 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
     return active.length > 0 ? active : themes;
   }, [themes]);
 
+  const playableLetters = useMemo(() => {
+    const allowedSet = new Set(PLAYABLE_ALPHABET);
+    const filtered = match.allowedLetters.filter((l) => allowedSet.has(l));
+    return filtered.length > 0 ? filtered : PLAYABLE_ALPHABET;
+  }, [match.allowedLetters]);
+
   const startSpinTimers = (target: { theme: ThemeItem; letter: string }) => {
     if (spinIntervalRef.current) window.clearInterval(spinIntervalRef.current);
     if (spinTimeoutRef.current) window.clearTimeout(spinTimeoutRef.current);
@@ -71,43 +81,45 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
 
     spinIntervalRef.current = window.setInterval(() => {
       const randTheme = pool[Math.floor(Math.random() * pool.length)];
-      const randLetter =
-        match.allowedLetters[Math.floor(Math.random() * match.allowedLetters.length)];
+      const randLetter = playableLetters[Math.floor(Math.random() * playableLetters.length)];
       setDrawnTheme(randTheme);
       setDrawnLetter(randLetter);
       soundEngine.playRouletteTick();
-    }, 75);
+    }, 70);
 
     spinTimeoutRef.current = window.setTimeout(() => {
       if (spinIntervalRef.current) window.clearInterval(spinIntervalRef.current);
       setDrawnTheme(target.theme);
       setDrawnLetter(target.letter);
       setIsSpinning(false);
+      setPrepLeft(PREP_SECONDS);
       soundEngine.playLockIn();
-    }, 780);
+      soundEngine.playPrepBeep(3);
+    }, 650);
   };
 
   const runDrawAnimation = (excludeCurrent?: { themeId?: string | null; letter?: string }) => {
     setPhase('draw');
     setIsSpinning(true);
+    setPrepLeft(PREP_SECONDS);
     setBestPlayerId(null);
     setWorstPlayerId(null);
     setTimeExpiredFlash(false);
 
     const target = drawThemeAndLetter(
       filteredThemes,
-      match.allowedLetters,
+      playableLetters,
       match.rounds,
       excludeCurrent
     );
     startSpinTimers(target);
   };
 
-  // Start draw on mount (component is keyed by match.id + match.currentRound)
+  // Inicia o sorteio automaticamente ao montar a rodada
   useEffect(() => {
     const target = drawThemeAndLetter(
       filteredThemes,
-      match.allowedLetters,
+      playableLetters,
       match.rounds
     );
     startSpinTimers(target);
@@ -118,7 +130,34 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Countdown tick logic
+  // Contagem preparatória automática de 3s -> dispara o cronômetro principal sem botão de Start
+  useEffect(() => {
+    if (phase !== 'draw' || isSpinning) return;
+
+    const prepTimer = window.setInterval(() => {
+      setPrepLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(prepTimer);
+          setSecondsLeft(match.timerSeconds);
+          setTotalDuration(match.timerSeconds);
+          setIsPaused(false);
+          setTimeExpiredFlash(false);
+          setPhase('timer');
+          soundEngine.playStartBurst();
+          return 0;
+        }
+        const next = prev - 1;
+        if (next === 2 || next === 1) {
+          soundEngine.playPrepBeep(next);
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(prepTimer);
+  }, [phase, isSpinning, match.timerSeconds]);
+
+  // Contagem regressiva principal da rodada
   useEffect(() => {
     if (phase !== 'timer' || isPaused || timeExpiredFlash) return;
 
@@ -142,16 +181,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
 
     return () => window.clearInterval(timer);
   }, [phase, isPaused, timeExpiredFlash]);
-
-  const handleStartTimer = () => {
-    if (isSpinning || !drawnTheme) return;
-    setSecondsLeft(match.timerSeconds);
-    setTotalDuration(match.timerSeconds);
-    setIsPaused(false);
-    setTimeExpiredFlash(false);
-    setPhase('timer');
-    soundEngine.playTimerTick(false);
-  };
 
   const handleSkipToJudgment = () => {
     setTimeExpiredFlash(false);
@@ -214,7 +243,8 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             style={{
               background: '#0131CD',
               color: '#FFFFFF',
-              fontFamily: 'var(--font-display)',
+              fontFamily: 'var(--font-round)',
+              fontWeight: 700,
               fontSize: '0.95rem',
               padding: '6px 14px',
               borderRadius: 999,
@@ -241,7 +271,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
               type="button"
               className="doodle-btn doodle-btn-white doodle-btn-sm"
               onClick={onUndoLastRound}
-              title="Desfazer a última rodada registrada"
             >
               <Undo2 size={15} />
               Desfazer Anterior
@@ -251,7 +280,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             type="button"
             className="doodle-btn doodle-btn-white doodle-btn-sm"
             onClick={onFinishEarly}
-            title="Encerrar partida e abrir pódio agora"
           >
             <Flag size={15} color="#FF3358" />
             Ir para Pódio
@@ -382,7 +410,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
         </div>
       </div>
 
-      {/* ==================== FASE 1: SORTEIO ==================== */}
+      {/* ==================== FASE 1: PREPARAÇÃO AUTOMÁTICA (3s) + RE-SORTEAR ==================== */}
       {phase === 'draw' && (
         <div
           className="anim-pop"
@@ -390,40 +418,63 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 16,
-            padding: '12px 0 4px',
+            gap: 14,
+            padding: '4px 0',
           }}
         >
-          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <button
-              type="button"
-              id="btn-reroll-prompt"
-              className="doodle-btn doodle-btn-white doodle-btn-lg"
-              disabled={isSpinning}
-              onClick={() =>
-                runDrawAnimation({ themeId: drawnTheme?.id, letter: drawnLetter })
-              }
-            >
-              <Shuffle size={20} />
-              Re-sortear
-            </button>
-
-            <button
-              type="button"
-              id="btn-start-timer"
-              className="doodle-btn doodle-btn-lime doodle-btn-lg"
-              style={{ minWidth: 250 }}
-              disabled={isSpinning}
-              onClick={handleStartTimer}
-            >
-              <Play size={22} fill="currentColor" />
-              VALENDO! ({match.timerSeconds}s)
-            </button>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 12,
+              padding: '10px 22px',
+              borderRadius: 999,
+              border: '3px solid #0C1538',
+              background: '#FFFFFF',
+              boxShadow: '4px 4px 0 #0C1538',
+              fontFamily: 'var(--font-round)',
+              fontWeight: 700,
+              fontSize: '1.25rem',
+              color: '#0131CD',
+            }}
+          >
+            <span>{isSpinning ? 'Sorteando...' : 'Começa em'}</span>
+            {!isSpinning && (
+              <span
+                style={{
+                  background: '#B9FC01',
+                  color: '#0131CD',
+                  border: '2.5px solid #0C1538',
+                  borderRadius: 999,
+                  width: 38,
+                  height: 38,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.35rem',
+                }}
+              >
+                {prepLeft}
+              </span>
+            )}
           </div>
+
+          <button
+            type="button"
+            id="btn-reroll-prompt"
+            className="doodle-btn doodle-btn-white"
+            disabled={isSpinning}
+            onClick={() =>
+              runDrawAnimation({ themeId: drawnTheme?.id, letter: drawnLetter })
+            }
+          >
+            <Shuffle size={18} />
+            Re-sortear
+          </button>
         </div>
       )}
 
-      {/* ==================== FASE 2: CRONÔMETRO ==================== */}
+      {/* ==================== FASE 2: CRONÔMETRO AUTOMÁTICO ==================== */}
       {phase === 'timer' && (
         <div
           style={{
@@ -496,6 +547,18 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="doodle-btn doodle-btn-white"
+              disabled={timeExpiredFlash}
+              onClick={() =>
+                runDrawAnimation({ themeId: drawnTheme?.id, letter: drawnLetter })
+              }
+            >
+              <Shuffle size={18} />
+              Re-sortear
+            </button>
+
             <button
               type="button"
               className="doodle-btn doodle-btn-white"

@@ -18,7 +18,7 @@ const LOCAL_KEYS = {
   activeMatchId: 'tf_active_match_id_v1',
 };
 
-const CURRENT_SEED_VERSION = 'v2_broad_themes';
+const CURRENT_SEED_VERSION = 'v3_broad_250';
 
 export type StorageBackendMode = 'supabase' | 'local';
 

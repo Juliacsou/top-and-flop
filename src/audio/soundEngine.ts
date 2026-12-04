@@ -2,6 +2,7 @@ const MUTE_STORAGE_KEY = 'top_and_flop_muted';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private muted: boolean;
 
   constructor() {
@@ -11,9 +12,22 @@ class SoundEngine {
   private getContext(): AudioContext | null {
     if (this.muted) return null;
     if (!this.ctx && typeof window !== 'undefined') {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.15;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.85;
+        this.masterGain.connect(comp);
+        comp.connect(this.ctx.destination);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
@@ -32,79 +46,207 @@ class SoundEngine {
     return this.muted;
   }
 
-  private playTone(
-    freq: number,
-    duration: number,
-    type: OscillatorType = 'triangle',
-    volume = 0.14,
-    delay = 0,
-    endFreq?: number
-  ) {
+  private playSynthNote(opts: {
+    freq: number;
+    endFreq?: number;
+    duration: number;
+    delay?: number;
+    type?: OscillatorType;
+    volume?: number;
+    cutoff?: number;
+    vibratoHz?: number;
+    vibratoDepth?: number;
+  }) {
     const ctx = this.getContext();
-    if (!ctx) return;
+    if (!ctx || !this.masterGain) return;
 
-    const now = ctx.currentTime + delay;
+    const now = ctx.currentTime + (opts.delay ?? 0);
     const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    osc.type = opts.type ?? 'triangle';
+    osc.frequency.setValueAtTime(opts.freq, now);
+    if (opts.endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(20, opts.endFreq),
+        now + opts.duration
+      );
     }
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    if (opts.vibratoHz && opts.vibratoDepth) {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = opts.vibratoHz;
+      lfoGain.gain.value = opts.vibratoDepth;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start(now);
+      lfo.stop(now + opts.duration + 0.03);
+    }
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(opts.cutoff ?? 3600, now);
+    filter.frequency.exponentialRampToValueAtTime(
+      Math.max(300, (opts.cutoff ?? 3600) * 0.45),
+      now + opts.duration
+    );
+
+    const vol = opts.volume ?? 0.16;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
 
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + opts.duration + 0.03);
   }
 
+  private playNoisePerc(duration: number, highpassHz: number, volume = 0.08, delay = 0) {
+    const ctx = this.getContext();
+    if (!ctx || !this.masterGain) return;
+
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = highpassHz;
+    filter.Q.value = 1.6;
+
+    const gain = ctx.createGain();
+    const now = ctx.currentTime + delay;
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    noise.start(now);
+  }
+
+  // Clique percussivo de roleta estilo madeira/marimba
   playRouletteTick() {
-    this.playTone(540, 0.045, 'square', 0.06, 0, 320);
+    this.playSynthNote({ freq: 680, endFreq: 420, duration: 0.045, type: 'sine', volume: 0.12, cutoff: 2600 });
+    this.playNoisePerc(0.025, 2400, 0.05);
   }
 
+  // Acorde alegre travando o sorteio
   playLockIn() {
-    this.playTone(523.25, 0.09, 'triangle', 0.16, 0);
-    this.playTone(783.99, 0.14, 'triangle', 0.18, 0.08);
+    this.playSynthNote({ freq: 523.25, duration: 0.16, type: 'triangle', volume: 0.16, cutoff: 3200 });
+    this.playSynthNote({ freq: 659.25, duration: 0.18, delay: 0.05, type: 'triangle', volume: 0.15, cutoff: 3400 });
+    this.playSynthNote({ freq: 783.99, duration: 0.24, delay: 0.1, type: 'sine', volume: 0.18, cutoff: 4200 });
   }
 
+  // Contagem preparatória 3 - 2 - 1
+  playPrepBeep(step: 3 | 2 | 1) {
+    const freqs: Record<3 | 2 | 1, number> = { 3: 440, 2: 493.88, 1: 587.33 };
+    const f = freqs[step];
+    this.playSynthNote({ freq: f, duration: 0.16, type: 'sine', volume: 0.18, cutoff: 3000 });
+    this.playSynthNote({ freq: f * 2, duration: 0.1, type: 'triangle', volume: 0.06, cutoff: 4000 });
+  }
+
+  // Explosão sonora do "VALENDO!" quando o cronômetro principal começa
+  playStartBurst() {
+    this.playSynthNote({ freq: 140, endFreq: 55, duration: 0.16, type: 'sine', volume: 0.26, cutoff: 600 });
+    this.playSynthNote({ freq: 523.25, duration: 0.2, type: 'triangle', volume: 0.18, cutoff: 3800 });
+    this.playSynthNote({ freq: 783.99, duration: 0.26, delay: 0.04, type: 'triangle', volume: 0.18, cutoff: 4400 });
+    this.playSynthNote({ freq: 1046.5, duration: 0.34, delay: 0.08, type: 'sine', volume: 0.16, cutoff: 5200 });
+    this.playNoisePerc(0.08, 3200, 0.09);
+  }
+
+  // Tic-tac de relógio suave ou cardíaco urgente nos últimos 3s
   playTimerTick(urgent = false) {
     if (urgent) {
-      this.playTone(880, 0.09, 'sawtooth', 0.14, 0, 660);
+      this.playSynthNote({ freq: 130, endFreq: 52, duration: 0.11, type: 'sine', volume: 0.24, cutoff: 480 });
+      this.playSynthNote({ freq: 880, duration: 0.1, type: 'triangle', volume: 0.14, cutoff: 3600 });
+      this.playNoisePerc(0.03, 3500, 0.07);
     } else {
-      this.playTone(440, 0.05, 'sine', 0.08, 0);
+      this.playSynthNote({ freq: 620, endFreq: 480, duration: 0.045, type: 'sine', volume: 0.07, cutoff: 2000 });
+      this.playNoisePerc(0.02, 2800, 0.03);
     }
   }
 
+  // Buzina encorpada de game show ao fim do tempo
   playBuzzer() {
-    this.playTone(195, 0.48, 'sawtooth', 0.18, 0, 145);
-    this.playTone(150, 0.48, 'square', 0.12, 0.03, 110);
+    const chord = [174.61, 220, 261.63];
+    chord.forEach((f) => {
+      this.playSynthNote({
+        freq: f,
+        endFreq: f * 0.92,
+        duration: 0.55,
+        type: 'sawtooth',
+        volume: 0.11,
+        cutoff: 1200,
+      });
+    });
+    this.playSynthNote({ freq: 92, endFreq: 65, duration: 0.45, type: 'triangle', volume: 0.24, cutoff: 450 });
+    this.playNoisePerc(0.14, 1500, 0.08);
   }
 
+  // Arpejo brilhante estilo celesta para o TOP (+1)
   playTopChime() {
-    this.playTone(523.25, 0.1, 'triangle', 0.15, 0);
-    this.playTone(659.25, 0.1, 'triangle', 0.15, 0.07);
-    this.playTone(1046.5, 0.22, 'triangle', 0.18, 0.14);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      this.playSynthNote({
+        freq: f,
+        duration: 0.26,
+        delay: idx * 0.045,
+        type: 'sine',
+        volume: 0.15,
+        cutoff: 5500,
+      });
+    });
   }
 
+  // Trombone cômico "wah-wah-waaaah" para o FLOP (-1)
   playFlopSlide() {
-    this.playTone(330, 0.18, 'sawtooth', 0.12, 0, 290);
-    this.playTone(280, 0.28, 'sawtooth', 0.14, 0.16, 155);
+    this.playSynthNote({ freq: 311.13, endFreq: 293.66, duration: 0.18, delay: 0, type: 'sawtooth', volume: 0.12, cutoff: 1400 });
+    this.playSynthNote({ freq: 293.66, endFreq: 277.18, duration: 0.18, delay: 0.17, type: 'sawtooth', volume: 0.12, cutoff: 1300 });
+    this.playSynthNote({
+      freq: 261.63,
+      endFreq: 196,
+      duration: 0.46,
+      delay: 0.34,
+      type: 'sawtooth',
+      volume: 0.15,
+      cutoff: 1100,
+      vibratoHz: 6.5,
+      vibratoDepth: 8,
+    });
   }
 
+  // Fanfarra de pódio com grave + metais + sinos
   playPodiumFanfare() {
-    const notes = [
-      { f: 523.25, d: 0.11, t: 0 },
-      { f: 659.25, d: 0.11, t: 0.11 },
-      { f: 783.99, d: 0.11, t: 0.22 },
-      { f: 1046.5, d: 0.35, t: 0.33 },
+    this.playSynthNote({ freq: 130.81, duration: 0.65, delay: 0, type: 'triangle', volume: 0.22, cutoff: 700 });
+    const melody = [
+      { f: 523.25, d: 0.16, t: 0 },
+      { f: 659.25, d: 0.16, t: 0.12 },
+      { f: 783.99, d: 0.16, t: 0.24 },
+      { f: 1046.5, d: 0.55, t: 0.36 },
+      { f: 783.99, d: 0.45, t: 0.36 },
+      { f: 659.25, d: 0.45, t: 0.36 },
     ];
-    notes.forEach((n) => this.playTone(n.f, n.d, 'triangle', 0.16, n.t));
+    melody.forEach((n) => {
+      this.playSynthNote({
+        freq: n.f,
+        duration: n.d,
+        delay: n.t,
+        type: 'triangle',
+        volume: 0.16,
+        cutoff: 4500,
+      });
+    });
   }
 }
 
