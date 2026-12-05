@@ -95,8 +95,8 @@ export function App() {
     themeId: string | null;
     themeTitle: string;
     letter: string;
-    bestPlayerId: string;
-    worstPlayerId: string;
+    bestPlayerId: string | null;
+    worstPlayerIds: string[];
   }) => {
     if (!activeMatch) return;
     const updated = await submitRoundResult(activeMatch, payload);

@@ -343,7 +343,15 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {match.rounds.map((r) => {
                   const best = r.bestPlayerId ? playerLookup.get(r.bestPlayerId) : null;
-                  const worst = r.worstPlayerId ? playerLookup.get(r.worstPlayerId) : null;
+                  const worstIds =
+                    r.worstPlayerIds && r.worstPlayerIds.length > 0
+                      ? r.worstPlayerIds
+                      : r.worstPlayerId
+                        ? [r.worstPlayerId]
+                        : [];
+                  const worstNames = worstIds
+                    .map((id) => playerLookup.get(id)?.name)
+                    .filter((name): name is string => Boolean(name));
                   return (
                     <div
                       key={r.id}
@@ -364,7 +372,10 @@ export const PodiumScreen: React.FC<PodiumScreenProps> = ({
                       </span>
                       <span>
                         TOP: <strong style={{ color: '#0131CD' }}>{best?.name ?? '-'}</strong> •
-                        FLOP: <strong style={{ color: '#FF3358' }}>{worst?.name ?? '-'}</strong>
+                        FLOP:{' '}
+                        <strong style={{ color: '#FF3358' }}>
+                          {worstNames.length > 0 ? worstNames.join(', ') : '-'}
+                        </strong>
                       </span>
                     </div>
                   );

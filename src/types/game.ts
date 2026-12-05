@@ -51,6 +51,7 @@ export interface RoundRecord {
   letter: string;
   bestPlayerId: string | null;
   worstPlayerId: string | null;
+  worstPlayerIds: string[];
   createdAt?: string;
 }
 

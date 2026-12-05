@@ -25,8 +25,8 @@ interface RoundStageScreenProps {
     themeId: string | null;
     themeTitle: string;
     letter: string;
-    bestPlayerId: string;
-    worstPlayerId: string;
+    bestPlayerId: string | null;
+    worstPlayerIds: string[];
   }) => Promise<void>;
   onUndoLastRound: () => Promise<void>;
   onFinishEarly: () => Promise<void>;
@@ -55,7 +55,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
 
   // Judgment state
   const [bestPlayerId, setBestPlayerId] = useState<string | null>(null);
-  const [worstPlayerId, setWorstPlayerId] = useState<string | null>(null);
+  const [worstPlayerIds, setWorstPlayerIds] = useState<string[]>([]);
   const [savingRound, setSavingRound] = useState<boolean>(false);
   const [showScoreboard, setShowScoreboard] = useState<boolean>(false);
 
@@ -103,7 +103,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
     setIsSpinning(true);
     setPrepLeft(PREP_SECONDS);
     setBestPlayerId(null);
-    setWorstPlayerId(null);
+    setWorstPlayerIds([]);
     setTimeExpiredFlash(false);
 
     const target = drawThemeAndLetter(
@@ -190,21 +190,26 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
   const handleSelectBest = (playerId: string) => {
     soundEngine.playTopChime();
     setBestPlayerId((prev) => (prev === playerId ? null : playerId));
-    if (worstPlayerId === playerId) {
-      setWorstPlayerId(null);
-    }
+    setWorstPlayerIds((prev) => prev.filter((id) => id !== playerId));
   };
 
   const handleSelectWorst = (playerId: string) => {
     soundEngine.playFlopSlide();
-    setWorstPlayerId((prev) => (prev === playerId ? null : playerId));
+    setWorstPlayerIds((prev) =>
+      prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId]
+    );
     if (bestPlayerId === playerId) {
       setBestPlayerId(null);
     }
   };
 
+  const canConfirmRound =
+    Boolean(drawnTheme) &&
+    ((Boolean(bestPlayerId) && worstPlayerIds.length >= 1) ||
+      worstPlayerIds.length === match.players.length);
+
   const handleConfirmRound = async () => {
-    if (!bestPlayerId || !worstPlayerId || !drawnTheme) return;
+    if (!canConfirmRound || !drawnTheme) return;
     setSavingRound(true);
     try {
       await onSubmitRound({
@@ -212,7 +217,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
         themeTitle: drawnTheme.title,
         letter: drawnLetter,
         bestPlayerId,
-        worstPlayerId,
+        worstPlayerIds,
       });
     } finally {
       setSavingRound(false);
@@ -620,7 +625,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           >
             {match.players.map((p) => {
               const isBest = bestPlayerId === p.playerId;
-              const isWorst = worstPlayerId === p.playerId;
+              const isWorst = worstPlayerIds.includes(p.playerId);
 
               return (
                 <div
@@ -726,7 +731,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
               id="btn-confirm-round"
               className="doodle-btn doodle-btn-blue doodle-btn-lg"
               style={{ minWidth: 280 }}
-              disabled={!bestPlayerId || !worstPlayerId || savingRound}
+              disabled={!canConfirmRound || savingRound}
               onClick={handleConfirmRound}
             >
               <Check size={22} />
