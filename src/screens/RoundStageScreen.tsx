@@ -7,7 +7,7 @@ import {
   Crown,
   ThumbsDown,
   Check,
-  Undo2,
+  RotateCcw,
   Flag,
   Plus,
   BarChart2,
@@ -25,10 +25,9 @@ interface RoundStageScreenProps {
     themeId: string | null;
     themeTitle: string;
     letter: string;
-    bestPlayerId: string | null;
+    bestPlayerIds: string[];
     worstPlayerIds: string[];
   }) => Promise<void>;
-  onUndoLastRound: () => Promise<void>;
   onFinishEarly: () => Promise<void>;
 }
 
@@ -38,7 +37,6 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
   match,
   themes,
   onSubmitRound,
-  onUndoLastRound,
   onFinishEarly,
 }) => {
   const [phase, setPhase] = useState<RoundPhase>('draw');
@@ -53,8 +51,8 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [timeExpiredFlash, setTimeExpiredFlash] = useState<boolean>(false);
 
-  // Judgment state
-  const [bestPlayerId, setBestPlayerId] = useState<string | null>(null);
+  // Judgment state (permite múltiplos TOPs e múltiplos FLOPs na mesma rodada)
+  const [bestPlayerIds, setBestPlayerIds] = useState<string[]>([]);
   const [worstPlayerIds, setWorstPlayerIds] = useState<string[]>([]);
   const [savingRound, setSavingRound] = useState<boolean>(false);
   const [showScoreboard, setShowScoreboard] = useState<boolean>(false);
@@ -102,7 +100,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
     setPhase('draw');
     setIsSpinning(true);
     setPrepLeft(PREP_SECONDS);
-    setBestPlayerId(null);
+    setBestPlayerIds([]);
     setWorstPlayerIds([]);
     setTimeExpiredFlash(false);
 
@@ -113,6 +111,24 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
       excludeCurrent
     );
     startSpinTimers(target);
+  };
+
+  // Refazer a rodada atual mantendo o mesmo tema/letra e reiniciando a contagem de 3s -> cronômetro
+  const handleRedoCurrentRound = () => {
+    if (!drawnTheme) {
+      runDrawAnimation();
+      return;
+    }
+    if (spinIntervalRef.current) window.clearInterval(spinIntervalRef.current);
+    if (spinTimeoutRef.current) window.clearTimeout(spinTimeoutRef.current);
+    setPhase('draw');
+    setIsSpinning(false);
+    setPrepLeft(PREP_SECONDS);
+    setIsPaused(false);
+    setTimeExpiredFlash(false);
+    setBestPlayerIds([]);
+    setWorstPlayerIds([]);
+    soundEngine.playPrepBeep(3);
   };
 
   // Inicia o sorteio automaticamente ao montar a rodada
@@ -189,7 +205,9 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
 
   const handleSelectBest = (playerId: string) => {
     soundEngine.playTopChime();
-    setBestPlayerId((prev) => (prev === playerId ? null : playerId));
+    setBestPlayerIds((prev) =>
+      prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId]
+    );
     setWorstPlayerIds((prev) => prev.filter((id) => id !== playerId));
   };
 
@@ -198,15 +216,11 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
     setWorstPlayerIds((prev) =>
       prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId]
     );
-    if (bestPlayerId === playerId) {
-      setBestPlayerId(null);
-    }
+    setBestPlayerIds((prev) => prev.filter((id) => id !== playerId));
   };
 
   const canConfirmRound =
-    Boolean(drawnTheme) &&
-    ((Boolean(bestPlayerId) && worstPlayerIds.length >= 1) ||
-      worstPlayerIds.length === match.players.length);
+    Boolean(drawnTheme) && (bestPlayerIds.length >= 1 || worstPlayerIds.length >= 1);
 
   const handleConfirmRound = async () => {
     if (!canConfirmRound || !drawnTheme) return;
@@ -216,7 +230,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
         themeId: drawnTheme.id,
         themeTitle: drawnTheme.title,
         letter: drawnLetter,
-        bestPlayerId,
+        bestPlayerIds,
         worstPlayerIds,
       });
     } finally {
@@ -271,14 +285,15 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {match.rounds.length > 0 && phase !== 'timer' && (
+          {phase !== 'draw' && (
             <button
               type="button"
+              id="btn-redo-round-topbar"
               className="doodle-btn doodle-btn-white doodle-btn-sm"
-              onClick={onUndoLastRound}
+              onClick={handleRedoCurrentRound}
             >
-              <Undo2 size={15} />
-              Desfazer Anterior
+              <RotateCcw size={15} />
+              Refazer Rodada
             </button>
           )}
           <button
@@ -624,7 +639,7 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
             }}
           >
             {match.players.map((p) => {
-              const isBest = bestPlayerId === p.playerId;
+              const isBest = bestPlayerIds.includes(p.playerId);
               const isWorst = worstPlayerIds.includes(p.playerId);
 
               return (
@@ -728,9 +743,20 @@ export const RoundStageScreen: React.FC<RoundStageScreenProps> = ({
           >
             <button
               type="button"
+              id="btn-redo-round"
+              className="doodle-btn doodle-btn-white doodle-btn-lg"
+              disabled={savingRound}
+              onClick={handleRedoCurrentRound}
+            >
+              <RotateCcw size={20} />
+              Refazer Rodada
+            </button>
+
+            <button
+              type="button"
               id="btn-confirm-round"
               className="doodle-btn doodle-btn-blue doodle-btn-lg"
-              style={{ minWidth: 280 }}
+              style={{ minWidth: 260 }}
               disabled={!canConfirmRound || savingRound}
               onClick={handleConfirmRound}
             >

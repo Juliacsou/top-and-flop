@@ -19,7 +19,6 @@ import {
   finishMatchEarly,
   getActiveInProgressMatch,
   submitRoundResult,
-  undoLastRound,
   updateTheme,
   type StorageBackendMode,
 } from './services/repository';
@@ -95,7 +94,7 @@ export function App() {
     themeId: string | null;
     themeTitle: string;
     letter: string;
-    bestPlayerId: string | null;
+    bestPlayerIds: string[];
     worstPlayerIds: string[];
   }) => {
     if (!activeMatch) return;
@@ -107,12 +106,6 @@ export function App() {
     } else {
       setActiveMatch(updated);
     }
-  };
-
-  const handleUndoLastRound = async () => {
-    if (!activeMatch) return;
-    const updated = await undoLastRound(activeMatch);
-    setActiveMatch(updated);
   };
 
   const handleFinishEarly = async () => {
@@ -205,7 +198,6 @@ export function App() {
             match={activeMatch}
             themes={themes}
             onSubmitRound={handleSubmitRound}
-            onUndoLastRound={handleUndoLastRound}
             onFinishEarly={handleFinishEarly}
           />
         )}

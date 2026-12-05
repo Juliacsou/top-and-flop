@@ -465,6 +465,12 @@ export async function loadMatchById(matchId: string): Promise<MatchSession | nul
       });
 
       const rounds: RoundRecord[] = (roundRows ?? []).map((r) => {
+        const bestIds: string[] =
+          Array.isArray(r.best_player_ids) && r.best_player_ids.length > 0
+            ? r.best_player_ids
+            : r.best_player_id
+              ? [r.best_player_id]
+              : [];
         const worstIds: string[] =
           Array.isArray(r.worst_player_ids) && r.worst_player_ids.length > 0
             ? r.worst_player_ids
@@ -477,7 +483,8 @@ export async function loadMatchById(matchId: string): Promise<MatchSession | nul
           themeId: r.theme_id,
           themeTitle: r.theme_title,
           letter: r.letter,
-          bestPlayerId: r.best_player_id,
+          bestPlayerId: r.best_player_id ?? bestIds[0] ?? null,
+          bestPlayerIds: bestIds,
           worstPlayerId: r.worst_player_id ?? worstIds[0] ?? null,
           worstPlayerIds: worstIds,
           createdAt: r.created_at,
@@ -507,6 +514,12 @@ export async function loadMatchById(matchId: string): Promise<MatchSession | nul
     ...found,
     rounds: found.rounds.map((r) => ({
       ...r,
+      bestPlayerIds:
+        r.bestPlayerIds && r.bestPlayerIds.length > 0
+          ? r.bestPlayerIds
+          : r.bestPlayerId
+            ? [r.bestPlayerId]
+            : [],
       worstPlayerIds:
         r.worstPlayerIds && r.worstPlayerIds.length > 0
           ? r.worstPlayerIds
@@ -556,7 +569,7 @@ export async function submitRoundResult(
     themeId: string | null;
     themeTitle: string;
     letter: string;
-    bestPlayerId: string | null;
+    bestPlayerIds: string[];
     worstPlayerIds: string[];
   }
 ): Promise<MatchSession> {
@@ -566,10 +579,11 @@ export async function submitRoundResult(
   const nextStatus: 'in_progress' | 'finished' = isFinalRound ? 'finished' : 'in_progress';
   const finishedAt = isFinalRound ? new Date().toISOString() : null;
 
+  const bestSet = new Set(payload.bestPlayerIds);
   const worstSet = new Set(payload.worstPlayerIds);
 
   const updatedPlayers: MatchPlayer[] = match.players.map((p) => {
-    if (p.playerId === payload.bestPlayerId) {
+    if (bestSet.has(p.playerId)) {
       return { ...p, score: p.score + 1, bestCount: p.bestCount + 1 };
     }
     if (worstSet.has(p.playerId)) {
@@ -584,7 +598,8 @@ export async function submitRoundResult(
     themeId: payload.themeId,
     themeTitle: payload.themeTitle,
     letter: payload.letter,
-    bestPlayerId: payload.bestPlayerId,
+    bestPlayerId: payload.bestPlayerIds[0] ?? null,
+    bestPlayerIds: payload.bestPlayerIds,
     worstPlayerId: payload.worstPlayerIds[0] ?? null,
     worstPlayerIds: payload.worstPlayerIds,
     createdAt: new Date().toISOString(),
@@ -603,7 +618,8 @@ export async function submitRoundResult(
         theme_id: safeThemeId,
         theme_title: payload.themeTitle,
         letter: payload.letter,
-        best_player_id: payload.bestPlayerId,
+        best_player_id: payload.bestPlayerIds[0] ?? null,
+        best_player_ids: payload.bestPlayerIds,
         worst_player_id: payload.worstPlayerIds[0] ?? null,
         worst_player_ids: payload.worstPlayerIds,
       })
@@ -616,7 +632,7 @@ export async function submitRoundResult(
 
       await Promise.all([
         ...updatedPlayers
-          .filter((p) => p.playerId === payload.bestPlayerId || worstSet.has(p.playerId))
+          .filter((p) => bestSet.has(p.playerId) || worstSet.has(p.playerId))
           .map((p) =>
             client
               .from('tf_match_players')

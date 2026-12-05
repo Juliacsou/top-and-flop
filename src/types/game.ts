@@ -50,6 +50,7 @@ export interface RoundRecord {
   themeTitle: string;
   letter: string;
   bestPlayerId: string | null;
+  bestPlayerIds: string[];
   worstPlayerId: string | null;
   worstPlayerIds: string[];
   createdAt?: string;

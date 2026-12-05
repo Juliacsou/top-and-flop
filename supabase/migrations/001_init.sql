@@ -64,11 +64,15 @@ create table if not exists public.tf_rounds (
   theme_title text not null,
   letter text not null,
   best_player_id uuid references public.tf_players(id) on delete set null,
+  best_player_ids uuid[] not null default '{}'::uuid[],
   worst_player_id uuid references public.tf_players(id) on delete set null,
   worst_player_ids uuid[] not null default '{}'::uuid[],
   created_at timestamptz not null default now(),
   unique (match_id, round_number)
 );
+
+alter table public.tf_rounds
+  add column if not exists best_player_ids uuid[] not null default '{}'::uuid[];
 
 alter table public.tf_rounds
   add column if not exists worst_player_ids uuid[] not null default '{}'::uuid[];
