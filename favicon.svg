@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0131CD"/>
+  <rect x="7" y="7" width="50" height="50" rx="10" fill="#FFFFFF" stroke="#0C1538" stroke-width="3"/>
+  <rect x="12" y="15" width="40" height="16" rx="4" fill="#B9FC01" transform="rotate(-4 32 23)"/>
+  <text x="32" y="28" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="13" fill="#0131CD" transform="rotate(-4 32 23)">TOP</text>
+  <text x="32" y="48" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="13" fill="#FF3358" transform="rotate(3 32 45)">FLOP</text>
+</svg>
